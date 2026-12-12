@@ -4,7 +4,7 @@ import { box, prism, signTexture, canvasTexture, skyTexture, mulberry32 } from '
 const PASTEL = ['#ffe0a8', '#bfe4bb', '#ffccb3', '#d6c9f0', '#f5f1e2', '#b9e0f0', '#ffd2dd'];
 const ROOFS = ['#b9503a', '#7f4530', '#3a6280', '#6d5280', '#a84a35'];
 
-const ROOF_HOUSE = { x: 6, z: 0.5, w: 6, h: 3.55, d: 6 };
+const ROOF_HOUSE = { x: 10, z: -1.5, w: 6, h: 3.55, d: 6 };
 
 export function buildTown(scene, seed = 7) {
   const rng = mulberry32(seed);
@@ -114,7 +114,7 @@ export function buildTown(scene, seed = 7) {
 
   // --- archway sign -------------------------------------------------------
   const arch = new THREE.Group();
-  arch.position.set(0, 0, -9.6);
+  arch.position.set(0, 0, -10.2);
   for (const sx of [-1, 1]) {
     arch.add(box(0.8, 5.4, 0.8, '#f2e8d2', sx * 4.1, 2.7, 0));
     arch.add(box(1.05, 0.32, 1.05, '#d8c8a8', sx * 4.1, 5.25, 0));
@@ -123,12 +123,12 @@ export function buildTown(scene, seed = 7) {
   const boardTex = signTexture(['IN THIS TOWN'], {
     width: 1024,
     height: 232,
-    font: '150px Anton',
+    font: '118px Anton',
     bg: '#f7efdc',
     fg: '#2a2118',
   });
   const board = new THREE.Mesh(
-    new THREE.BoxGeometry(8.4, 1.9, 0.36),
+    new THREE.BoxGeometry(7.6, 1.9, 0.36),
     [
       new THREE.MeshLambertMaterial({ color: '#f7efdc' }),
       new THREE.MeshLambertMaterial({ color: '#f7efdc' }),
@@ -163,7 +163,7 @@ export function buildTown(scene, seed = 7) {
     root.add(g);
     return g;
   }
-  [[-8.5, -6.5, 1.05], [8.5, -6.8, 1.0], [-19, 3, 1.15], [17.5, 3.5, 1.1], [-3.5, 6.5, 0.9], [3.6, 7.2, 0.95]].forEach(([x, z, s]) => tree(x, z, s));
+  [[-8.5, -6.5, 1.05], [8.5, -6.8, 1.0], [-19, 3, 1.15], [17.5, 3.5, 1.1], [-4.5, 6.8, 0.9]].forEach(([x, z, s]) => tree(x, z, s));
 
   function lamp(x, z) {
     const g = new THREE.Group();
@@ -205,7 +205,7 @@ export function buildTown(scene, seed = 7) {
     g.scale.setScalar(s);
     root.add(g);
   }
-  [[-4.6, -7.2], [4.4, -7.6], [-10, 5], [10.5, 5.2], [5.2, 0.3], [-6.2, 3.2]].forEach(([x, z]) => bush(x, z, 0.9 + rng() * 0.3));
+  [[-4.6, -7.2], [4.4, -7.6], [-10, 5], [13.5, 3.4], [-6.2, 3.2]].forEach(([x, z]) => bush(x, z, 0.9 + rng() * 0.3));
 
   // small planters near the action, so the foreground is not bare pavement
   for (const [x, z] of [[-2.4, -1.4], [2.2, -0.6], [-4.2, 2.4]]) {
@@ -258,10 +258,10 @@ export function buildTown(scene, seed = 7) {
 
   const chest = new THREE.Group();
   const goldMat = new THREE.MeshLambertMaterial({ color: '#f2b632', emissive: '#7a5200', emissiveIntensity: 0.25 });
-  chest.add(box(1.5, 0.9, 1.1, '#f2b632', 0, 0.45, 0, { material: goldMat }));
-  chest.add(box(1.58, 0.22, 1.18, '#ffd25e', 0, 0.98, 0));
-  chest.add(box(0.18, 1.1, 1.14, '#c98f1a', 0, 0.55, 0, { cast: false }));
-  chest.position.set(1.2, 0, 2.2);
+  chest.add(box(1.2, 0.75, 0.9, '#f2b632', 0, 0.38, 0, { material: goldMat }));
+  chest.add(box(1.26, 0.18, 0.96, '#ffd25e', 0, 0.81, 0));
+  chest.add(box(0.15, 0.9, 0.94, '#c98f1a', 0, 0.46, 0, { cast: false }));
+  chest.position.set(1.5, 0, 4.2);
   chest.visible = false;
   root.add(chest);
   props.chest = chest;

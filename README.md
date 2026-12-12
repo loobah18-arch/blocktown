@@ -24,7 +24,10 @@ word in yellow, and a quiet music bed.
 }
 ```
 
-3. Push it. GitHub renders it. Download the mp4 from the Actions run.
+3. Render it: Actions tab -> **render** -> Run workflow (or `gh workflow run render.yml`).
+4. Download the mp4 from the finished run.
+
+Quick look without a full render: set `stills` to `0.9,4,8` and you get PNGs instead.
 
 ### Camera types
 
