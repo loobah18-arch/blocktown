@@ -29,6 +29,11 @@ story arc, shot plan and closing line:
 | `word` | everything you say comes true | the kid asks the keeper for everything he owns |
 | `share` | everything in town is shared | the town comes to collect its half |
 
+Every episode plants one detail early (a habit, a brag, a number, a hat the
+keeper says will never come off), lets the kid's first attempt fail, and pays
+the planted detail off in the twist. That callback is what makes it a story
+instead of a rule with a joke stuck on the end.
+
 Each family varies its keeper, cast colours, item list, voice, camera framing
 and one of two endings, so two runs never write the same episode and two
 families never look the same. The hero stays the same kid in every video — same
