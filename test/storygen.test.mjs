@@ -66,6 +66,16 @@ test('invented stories are complete and readable', () => {
   }
 });
 
+test('no two shots in a row use the same camera angle', () => {
+  const key = (shot) => [shot.cam.type, shot.cam.a || '', (shot.cam.at || []).join()].join('|');
+  for (let seed = 1; seed <= 30; seed++) {
+    const shots = generateStory(seed).shots;
+    for (let i = 1; i < shots.length; i++) {
+      assert.notEqual(key(shots[i]), key(shots[i - 1]), `seed ${seed}, shot ${i + 1} repeats the angle`);
+    }
+  }
+});
+
 test('an invented story turns into a playable timeline', () => {
   for (const seed of [7, 12, 21, 33]) {
     const story = generateStory(seed);

@@ -29,7 +29,10 @@ const impact = { type: 'wide', at: [9.6, 1.0, 8.0], target: [6.5, 1.9, 2.4], fov
 const closeUp = (a, extra = {}) => ({ type: 'close', a, fov: 36, ...extra });
 const medium = (a, extra = {}) => ({ type: 'medium', a, fov: 40, ...extra });
 const orbit = (a, extra = {}) => ({ type: 'orbit', a, dist: 3.4, from: -22, to: 16, fov: 40, ...extra });
-const facing = { type: 'two', a: 'hero', b: 'keeper', dist: 5.2, fov: 44 };
+const facing = { type: 'two', a: 'hero', b: 'keeper', dist: 9.0, fov: 50 };
+// hero and keeper look at each other in a two shot: keeper -> hero, hero -> keeper
+const KEEPER_YAW = 30;
+const HERO_YAW = -150;
 
 export function generateStory(seed = 7) {
   const rng = mulberry32(seed);
@@ -173,7 +176,7 @@ function groundStory(rng, pick, { heroName, keeperName }) {
     {
       line: `${keeperName} held out his hand.`,
       cam: facing,
-      cast: { keeper: { ...keeper, face: 'smug' }, hero: { ...hero, face: 'flat' } },
+      cast: { keeper: { ...keeper, yaw: KEEPER_YAW, face: 'smug' }, hero: { ...hero, yaw: HERO_YAW, face: 'flat' } },
       props: { tile: { show: false } },
     },
     {
@@ -335,7 +338,7 @@ function loudStory(rng, pick, { heroName, keeperName }) {
       },
       {
         line: pick(['Then I waited for noon.', 'Then we all waited for noon.']),
-        cam: gate,
+        cam: { type: 'wide', at: [0.2, 2.4, 11.0], target: [0, 1.6, 1.0], fov: 50 },
         cast: { hero: { ...hero, face: 'grin' } },
       },
       {
@@ -367,7 +370,7 @@ function loudStory(rng, pick, { heroName, keeperName }) {
       {
         line: pick(['Nobody had ever been louder than him.', 'It was everybody at once.']),
         cam: facing,
-        cast: { keeper: { ...keeper, face: 'flat' }, hero: { ...hero, face: 'grin' } },
+        cast: { keeper: { ...keeper, yaw: KEEPER_YAW, face: 'flat' }, hero: { ...hero, yaw: HERO_YAW, face: 'grin' } },
       },
       {
         line: pick(['So the town changed the rule.', 'So the rule changed that day.']),
@@ -437,7 +440,7 @@ function wordStory(rng, pick, { heroName, keeperName }) {
       },
       {
         line: 'A chest of gold.',
-        cam: closeUp('hero', { fov: 30 }),
+        cam: medium('hero'),
         cast: { hero },
       },
       {
@@ -556,7 +559,7 @@ function shareStory(rng, pick, { heroName, keeperName }) {
       {
         line: pick(['He took it. He always takes it.', 'He took it. Of course he did.']),
         cam: facing,
-        cast: { keeper: { ...keeper, face: 'smug' }, hero },
+        cast: { keeper: { ...keeper, yaw: KEEPER_YAW, face: 'smug' }, hero: { ...hero, yaw: HERO_YAW } },
         props: { chest: { show: true } },
       },
       {
