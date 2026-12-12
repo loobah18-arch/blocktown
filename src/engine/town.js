@@ -4,7 +4,7 @@ import { box, prism, signTexture, canvasTexture, skyTexture, mulberry32 } from '
 const PASTEL = ['#ffe0a8', '#bfe4bb', '#ffccb3', '#d6c9f0', '#f5f1e2', '#b9e0f0', '#ffd2dd'];
 const ROOFS = ['#b9503a', '#7f4530', '#3a6280', '#6d5280', '#a84a35'];
 
-const ROOF_HOUSE = { x: 10, z: -1.5, w: 6, h: 3.55, d: 6 };
+const ROOF_HOUSE = { x: 7.8, z: -1, w: 6, h: 3.55, d: 6 };
 
 export function buildTown(scene, seed = 7) {
   const rng = mulberry32(seed);
@@ -87,8 +87,8 @@ export function buildTown(scene, seed = 7) {
   }
 
   // close houses that frame the plaza
-  house(-14, -2.5, 9, 7.2, 9, ROOFS[0], PASTEL[0], 0.16);
-  house(13.5, -1.5, 8.5, 6.4, 9, ROOFS[3], PASTEL[3], -0.12);
+  house(-14.5, -2.5, 9, 7.2, 9, ROOFS[0], PASTEL[0], 0.16);
+  house(16, -1.5, 8.5, 6.4, 9, ROOFS[3], PASTEL[3], -0.12);
   // back row along the road
   const back = [
     [-19, -21, 9, 6.4, 8], [-9, -22, 8, 5.6, 7], [0.5, -23, 8.5, 7, 7.5],

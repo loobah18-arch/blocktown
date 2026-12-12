@@ -69,7 +69,8 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
     for (const [name, spec] of Object.entries(shot.cast || {})) {
       const prev = pos[name] || story.start?.[name] || [0, 0];
       const to = (spec.at || prev).slice();
-      const from = prev.slice();
+      // people stand where the shot says; add `from` to walk them in
+      const from = (spec.from || to).slice();
       const yawFrom = yaw[name] ?? deg(spec.yaw ?? 0);
       const yawTo = spec.yaw === undefined ? yawFrom : deg(spec.yaw);
       cast[name] = {
