@@ -1,27 +1,40 @@
 import { spawn } from 'node:child_process';
 
-// Lay the narration lines at their exact timeline offsets, bed them under the
-// music, and mux with the silent picture.
-export function mixAudio({ timeline, voices, video, music, out }) {
+// Lay the narration lines at their exact timeline offsets, add the effects,
+// bed it all under the music, and mux with the silent picture.
+export function mixAudio({ timeline, voices, video, music, sfx = [], out }) {
   const input = ['-y', '-v', 'error', '-i', video];
-  const uses = [];
+  const dubs = [];
   let idx = 1;
-  timeline.shots.forEach((shot, i) => {
-    const v = voices[i];
-    if (!v || !v.mp3) return;
+
+  // one dub per written line: a line split into two shots still has one mp3
+  const seen = new Set();
+  for (const shot of timeline.shots) {
+    const n = shot.voice ?? shot.index;
+    if (seen.has(n)) continue;
+    seen.add(n);
+    const v = voices[n];
+    if (!v || !v.mp3) continue;
     input.push('-i', v.mp3);
-    uses.push({ i, idx: idx++, at: shot.start + timeline.lead });
-  });
+    dubs.push({ label: `v${n}`, idx: idx++, at: (shot.lineStart ?? shot.start) + timeline.lead, gain: 1 });
+  }
+
+  for (const e of sfx) {
+    if (!e.file) continue;
+    input.push('-i', e.file);
+    dubs.push({ label: `s${idx}`, idx: idx++, at: e.at, gain: e.gain ?? 0.4 });
+  }
+
   if (music) input.push('-i', music);
 
   const filters = [];
   const labels = [];
-  for (const u of uses) {
-    const ms = Math.round(u.at * 1000);
+  for (const d of dubs) {
+    const ms = Math.round(d.at * 1000);
     filters.push(
-      `[${u.idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,adelay=${ms}|${ms}[v${u.i}]`
+      `[${d.idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${d.gain},adelay=${ms}|${ms}[${d.label}]`
     );
-    labels.push(`[v${u.i}]`);
+    labels.push(`[${d.label}]`);
   }
   if (music) {
     filters.push(`[${idx}:a]volume=0.8[m]`);

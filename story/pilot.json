@@ -76,7 +76,7 @@
     },
     {
       "line": "Down it came.",
-      "cam": { "type": "wide", "at": [9.6, 1.0, 8.0], "target": [6.5, 1.9, 2.4], "fov": 46 },
+      "cam": { "type": "wide", "at": [9.6, 1.0, 8.0], "target": [6.5, 1.9, 2.4], "fov": 46, "shake": true },
       "props": {
         "tile": { "from": [7.2, 4.0, 2.1], "at": [6.5, 0.35, 2.9], "fall": true, "spin": 2 }
       }

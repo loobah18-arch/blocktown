@@ -3,7 +3,7 @@ import { canvasTexture, box } from './util.js';
 
 const SKIN_DEFAULT = '#f3c9a4';
 
-function drawFace(expr, blink = false) {
+function drawFace(expr, blink = false, talk = 0) {
   return canvasTexture(256, 256, (ctx, w) => {
     ctx.clearRect(0, 0, w, w);
     ctx.fillStyle = '#241a12';
@@ -32,12 +32,31 @@ function drawFace(expr, blink = false) {
       ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.arc(78, 110, 5, 0, 7); ctx.fill();
       ctx.beginPath(); ctx.arc(166, 110, 5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#241a12';
+    }
+
+    // the brows carry the expression; the mouth belongs to the line being said
+    if (expr === 'angry') {
+      brow(60, 84, 108, 98);
+      brow(196, 84, 148, 98);
+    }
+    if (expr === 'smug') brow(60, 96, 108, 92);
+
+    if (talk > 0) {
+      // open mouth, teeth on top: enough to read as talking at short-video size
+      const h = 8 + talk * 18;
+      ctx.beginPath();
+      ctx.ellipse(128, 184, 30, h, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f7f3e8';
+      ctx.beginPath();
+      ctx.ellipse(128, 184 - h * 0.6, 22, 4 + talk * 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      return;
     }
 
     switch (expr) {
       case 'angry':
-        brow(60, 84, 108, 98);
-        brow(196, 84, 148, 98);
         ctx.lineWidth = 13;
         ctx.beginPath(); ctx.arc(128, 196, 34, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
         break;
@@ -61,7 +80,6 @@ function drawFace(expr, blink = false) {
         ctx.moveTo(96, 188);
         ctx.quadraticCurveTo(132, 214, 166, 180);
         ctx.stroke();
-        brow(60, 96, 108, 92);
         break;
       default: // smile
         ctx.lineWidth = 13;
@@ -189,10 +207,12 @@ export function makeAvatar(def = {}) {
   headPivot.add(head);
   const faces = {};
   const blinks = {};
+  const talks = {};
   const exprList = ['smile', 'grin', 'angry', 'shock', 'flat', 'smug'];
   for (const e of exprList) {
     faces[e] = drawFace(e);
     blinks[e] = drawFace(e, true);
+    talks[e] = [faces[e], drawFace(e, false, 0.5), drawFace(e, false, 1)];
   }
   const faceMat = new THREE.MeshLambertMaterial({
     map: faces[def.face || 'smile'],
@@ -228,12 +248,13 @@ export function makeAvatar(def = {}) {
   for (const ch of String(def.skin || def.shirt || '')) seed = (seed * 31 + ch.charCodeAt(0)) % 997;
   const blinkPeriod = 2.4 + (seed % 120) / 100;
 
-  function update(t, mode = 'idle', phase = 0) {
+  function update(t, mode = 'idle', phase = 0, talking = false) {
+    const p = phase + t;
     const blinking = (t + (seed % 200) / 100) % blinkPeriod > blinkPeriod - 0.12;
-    const map = blinking ? blinks[state.face] : faces[state.face];
+    let map = blinking ? blinks[state.face] : faces[state.face];
+    if (talking && !blinking) map = talks[state.face][Math.floor(p * 9) % 3];
     if (faceMat.map !== map) faceMat.map = map;
 
-    const p = phase + t;
     let swing = 0, armSwing = 0, bounce = 0, lean = 0, armOut = [0, 0], armLift = [0, 0];
     if (mode === 'walk') {
       swing = Math.sin(p * 6.4) * 0.62;
@@ -275,6 +296,11 @@ export function makeAvatar(def = {}) {
     torso.rotation.x = lean;
     headPivot.rotation.x = -lean * 0.5;
     headPivot.rotation.y = Math.sin(t * 0.9) * 0.06;
+    if (talking) {
+      // a small nod on every syllable, so the line feels performed
+      bounce += Math.sin(p * 9) * 0.012;
+      headPivot.rotation.x += Math.sin(p * 9) * 0.05;
+    }
   }
 
   return {
@@ -284,8 +310,8 @@ export function makeAvatar(def = {}) {
     anchors,
     update,
     setFace(name) {
+      // just remember it: update() picks the right mouth and blink on top
       state.face = faces[name] ? name : 'smile';
-      faceMat.map = faces[state.face];
     },
   };
 }
