@@ -47,13 +47,12 @@
       "line": "In this town, nothing is allowed to fall.",
       "cam": { "type": "wide", "at": [2.4, 3.3, 9.5], "target": [-1.2, 1.9, -6], "fov": 54 },
       "cast": {
-        "neo": { "from": [-6.5, 12], "at": [-2.9, 2.4], "yaw": 8, "anim": "walk" },
         "gold": { "at": [-1.6, -2.4], "yaw": 0, "face": "smug" }
       }
     },
     {
       "line": "Because whatever touches the ground... belongs to Mister Gold.",
-      "cam": { "type": "medium", "a": "gold", "dist": 3.3, "height": 1.55, "fov": 40 },
+      "cam": { "type": "medium", "a": "gold", "dist": 4.9, "height": 1.6, "look": 1.45, "fov": 40 },
       "cast": {
         "gold": { "at": [-1.6, -2.4], "yaw": 0, "face": "smug", "anim": "point" }
       }
@@ -79,7 +78,7 @@
     },
     {
       "line": "But Neo didn't run.",
-      "cam": { "type": "close", "a": "neo", "dist": 1.7, "fov": 34 },
+      "cam": { "type": "close", "a": "neo", "dist": 3.3, "fov": 34 },
       "cast": {
         "neo": { "at": [0.4, 3.4], "yaw": 0, "face": "smug" }
       }

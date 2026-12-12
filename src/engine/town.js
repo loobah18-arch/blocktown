@@ -107,8 +107,9 @@ export function buildTown(scene, seed = 7) {
   roofHouse.add(box(RH.w + 0.35, 0.3, RH.d + 0.35, '#c9705a', 0, RH.h + 0.05, 0));
   roofHouse.add(box(RH.w - 0.2, 0.12, RH.d - 0.2, '#d8cbb4', 0, RH.h + 0.22, 0, { cast: false }));
   // trim + door + window so it reads as a building from below
-  roofHouse.add(box(RH.w * 0.2, 2.1, 0.12, '#6b4a33', -RH.w * 0.22, 1.05, -RH.d / 2 - 0.03));
-  roofHouse.add(box(1.5, 1.2, 0.12, '#8fd4ef', RH.w * 0.22, 2.1, -RH.d / 2 - 0.03));
+  roofHouse.add(box(RH.w * 0.2, 2.1, 0.12, '#6b4a33', -RH.w * 0.22, 1.05, RH.d / 2 + 0.03));
+  roofHouse.add(box(1.5, 1.2, 0.12, '#8fd4ef', RH.w * 0.22, 2.1, RH.d / 2 + 0.03));
+  roofHouse.add(box(RH.w * 0.86, 0.16, 0.5, '#e8dcc6', 0, 0.45, RH.d / 2 + 0.2));
   roofHouse.add(box(RH.w + 0.4, 0.18, RH.d + 0.4, '#e8dcc6', 0, 0.09, 0, { cast: false }));
   root.add(roofHouse);
 
