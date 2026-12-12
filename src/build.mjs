@@ -30,14 +30,17 @@ const story = storyPath === 'auto'
   ? (() => {
       const seedFlag = flag('seed');
       const seed = typeof seedFlag === 'string' ? Number(seedFlag) : Number(process.env.GITHUB_RUN_ID) || Date.now() % 1000000;
-      if (typeof seedFlag === 'string') console.log(`story: invented from seed ${seed}`);
-      return generateStory(seed);
+      const invented = generateStory(seed);
+      console.log(`story: invented "${invented.title}" (${invented.family}) from seed ${seed}`);
+      return invented;
     })()
   : JSON.parse(fs.readFileSync(path.resolve(ROOT, storyPath), 'utf8'));
 const slug = story.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'episode';
 const work = path.join(ROOT, 'work', slug);
 fs.mkdirSync(work, { recursive: true });
 fs.mkdirSync(path.join(ROOT, 'out'), { recursive: true });
+// keep the exact script next to the render, so any episode can be replayed
+fs.writeFileSync(path.join(work, 'story.json'), JSON.stringify(story, null, 2));
 
 const t0 = Date.now();
 const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${m}`);

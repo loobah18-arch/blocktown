@@ -19,10 +19,20 @@ GitHub run id, so the same run always makes the same video and the next run
 makes a different one. `node src/build.mjs auto --seed 42` repeats a specific
 episode; `node src/build.mjs auto` makes a fresh one.
 
-Invented episodes keep one proven shot plan (rule, offence, crowd, plan,
-twist) and vary the town rule, keeper, hero, cast colours, item list, voice and
-one of two endings, so the look stays consistent and the story does not.
-Write more line pools in `src/storygen.mjs` to widen it.
+Invented episodes pick one of four different town rules, each with its own
+story arc, shot plan and closing line:
+
+| Family | The rule | The turn |
+| --- | --- | --- |
+| `ground` | anything that hits the ground belongs to the keeper | the kid makes the keeper's own rule empty his hands |
+| `loud` | the loudest person is always right | the whole town shouts at once at noon |
+| `word` | everything you say comes true | the kid asks the keeper for everything he owns |
+| `share` | everything in town is shared | the town comes to collect its half |
+
+Each family also varies its names, cast colours, item list, voice, camera
+framing and one of two endings, so two runs never write the same episode and
+two families never look the same. Add more line pools in `src/storygen.mjs` to
+widen a family, or copy a family function to add a fifth rule.
 
 To make an episode by hand instead:
 

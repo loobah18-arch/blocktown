@@ -22,11 +22,22 @@ test('the writer uses all four story families', () => {
   assert.deepEqual([...seen].sort(), ['ground', 'loud', 'share', 'word']);
 });
 
+test('the channel hero is the same person in every episode', () => {
+  const looks = new Set();
+  for (let seed = 1; seed <= 10; seed++) {
+    const { hero } = generateStory(seed).cast;
+    looks.add([hero.skin, hero.shirt, hero.pants, hero.hairStyle].join('|'));
+  }
+  assert.equal(looks.size, 1);
+});
+
 test('invented stories are complete and readable', () => {
   for (let seed = 1; seed <= 12; seed++) {
     const story = generateStory(seed);
     assert.ok(story.title.length > 4);
-    assert.ok(story.shots.length >= 10 && story.shots.length <= 14, `${seed}: ${story.shots.length} shots`);
+    assert.ok(story.shots.length >= 13 && story.shots.length <= 17, `${seed}: ${story.shots.length} shots`);
+    // the hook is the rule, said plainly, on the first line
+    assert.match(story.shots[0].line, /^In this town,/);
     for (const shot of story.shots) {
       assert.ok(shot.line.trim().length > 0);
       assert.doesNotMatch(shot.line, /[{}]/);
@@ -46,6 +57,7 @@ test('invented stories are complete and readable', () => {
       }
       const framed = shot.cam.a || shot.cam.b;
       if (framed) assert.ok(story.cast[framed], `${framed} exists`);
+      if (shot.cam.type === 'two') assert.ok(shot.cam.b, 'a two shot needs a second person');
     }
     // every episode ends on a closing beat, not on a cut-off sentence
     const last = story.shots[story.shots.length - 1];
@@ -63,7 +75,7 @@ test('an invented story turns into a playable timeline', () => {
       words: [],
     }));
     const timeline = buildTimeline(story, voices);
-    assert.ok(timeline.duration > 20 && timeline.duration < 75, `${seed}: ${timeline.duration}s`);
+    assert.ok(timeline.duration > 25 && timeline.duration < 90, `${seed}: ${timeline.duration}s`);
     for (const shot of timeline.shots) assert.ok(shot.duration > 0.2);
   }
 });

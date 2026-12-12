@@ -1,8 +1,17 @@
-// Invents a blocktown episode: one of four different town rules, with its own
-// cast, camera plan, twist and closing line. Seeded, so a run id always makes
-// the same video and the next run makes a different one.
+// Invents a blocktown episode: one of four town rules, each with its own arc,
+// cast, camera plan, planted details, twist and closing line. Seeded, so a run
+// id always makes the same video and the next run makes a different one.
 
-const HERO_NAMES = ['Neo', 'Milo', 'Ravi', 'Kai', 'Theo', 'Luis', 'Toby', 'Omar', 'Finn', 'Sam', 'Ari', 'Jonah'];
+// The channel keeps one hero: same face, same cap, same colours, every episode.
+const HERO_LOOK = {
+  skin: '#f1c27d',
+  shirt: '#2f4a6b',
+  pants: '#1e2533',
+  hair: '#1f1a17',
+  hairStyle: 'cap',
+  height: 1.0,
+};
+const HERO_NAME = 'Neo';
 const KEEPER_NAMES = ['Gold', 'Voss', 'Pike', 'Hale', 'Flint', 'Grubb', 'Sable', 'Quill', 'Buck', 'Moss', 'Dunn'];
 
 // Shared staging. Coordinates are [x, z] on the plaza; the roof is y 3.83.
@@ -20,18 +29,13 @@ const impact = { type: 'wide', at: [9.6, 1.0, 8.0], target: [6.5, 1.9, 2.4], fov
 const closeUp = (a, extra = {}) => ({ type: 'close', a, fov: 36, ...extra });
 const medium = (a, extra = {}) => ({ type: 'medium', a, fov: 40, ...extra });
 const orbit = (a, extra = {}) => ({ type: 'orbit', a, dist: 3.4, from: -22, to: 16, fov: 40, ...extra });
+const facing = { type: 'two', a: 'hero', b: 'keeper', dist: 5.2, fov: 44 };
 
 export function generateStory(seed = 7) {
   const rng = mulberry32(seed);
   const pick = (list) => list[Math.floor(rng() * list.length)];
-  const take = (list, n) => {
-    const pool = [...list];
-    const out = [];
-    while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
-    return out;
-  };
 
-  const heroName = pick(HERO_NAMES);
+  const heroName = HERO_NAME;
   const keeperName = `Mister ${pick(KEEPER_NAMES)}`;
   const skin = () => pick(['#f6c9a0', '#e0a97c', '#b98159', '#8d5a3b', '#f1c27d', '#c68642']);
   const shirt = () => pick(['#2f4a6b', '#c0392b', '#2e8b57', '#6b5bd2', '#e07a5f', '#118ab2', '#d62828', '#ffb703']);
@@ -47,7 +51,7 @@ export function generateStory(seed = 7) {
   });
 
   const cast = {
-    hero: { ...outfit(), height: pick([0.94, 1.0, 1.04]) },
+    hero: { ...HERO_LOOK, face: 'grin' },
     keeper: {
       skin: skin(),
       shirt: '#2a2a33',
@@ -65,7 +69,7 @@ export function generateStory(seed = 7) {
   };
 
   const family = pick([
-    () => groundStory(rng, pick, take, { heroName, keeperName }),
+    () => groundStory(rng, pick, { heroName, keeperName }),
     () => loudStory(rng, pick, { heroName, keeperName }),
     () => wordStory(rng, pick, { heroName, keeperName }),
     () => shareStory(rng, pick, { heroName, keeperName }),
@@ -103,57 +107,79 @@ export function generateStory(seed = 7) {
 }
 
 // ---------------------------------------------------------------- the ground
-// Anything that touches the ground belongs to the keeper. So nothing is ever
-// dropped again until the day something falls.
-function groundStory(rng, pick, take, { heroName, keeperName }) {
+// Anything that hits the ground belongs to the keeper. The town's hero lives
+// on the roof until a tile slips.
+function groundStory(rng, pick, { heroName, keeperName }) {
   const ending = rng() < 0.5 ? 'chest' : 'ball';
-  const items = take(['coin', 'shoe', 'hat', 'kite', 'marble', 'bucket', 'book', 'ball'], 3);
   const keeper = { at: KEEPER_SPOT, yaw: 0, face: 'smug' };
+  const hero = { at: HERO_SPOT, yaw: 0, face: 'grin' };
 
-  const shared = [
+  const opening = [
     {
       line: `In this town, anything that hits the ground belongs to ${keeperName}.`,
-      cam: closeUp('keeper'),
+      cam: closeUp('keeper', { fov: 34 }),
       cast: { keeper },
     },
     {
-      line: pick([
-        'So nobody drops anything. Not once.',
-        'Coins, shoes, homework. The ground keeps it all.',
-        'Everything that lands is his. No questions.',
-      ]),
+      line: pick(['So nobody drops anything. Not once.', 'So the town never drops anything.']),
       cam: gate,
       cast: { keeper: { ...keeper, anim: 'point' } },
     },
     {
-      line: `Every ${items[0]}. Every ${items[1]}. Every ${items[2]}.`,
+      line: `He owns ${pick(['four hundred and twelve', 'two hundred and nine', 'nine hundred and six'])} shoes.`,
       cam: medium('keeper'),
-      cast: { keeper: { ...keeper, anim: 'point' } },
+      cast: { keeper },
     },
     {
-      line: pick([`Then ${heroName}'s roof tile slipped.`, `Until one roof tile slipped.`, `One day a roof tile slipped.`]),
-      cam: roofCam,
-      cast: { hero: { at: [7.8, 1.3], y0: ROOF, yaw: 0, face: 'shock', anim: 'cower' } },
-      props: { tile: { from: [7.0, 3.95, 1.9], at: [6.5, 1.0, 2.7], fall: true, spin: 1 } },
-    },
-    {
-      line: pick(['Down it came.', 'It fell.', 'And down it went.']),
-      cam: impact,
-      props: { tile: { from: [7.2, 4.0, 2.1], at: [6.5, 0.35, 2.9], fall: true, spin: 2 } },
-    },
-    {
-      line: pick(['The whole town ran.', 'Everyone ran.', 'The square emptied.']),
+      line: pick(['Kids tie their shoes to their wrists.', 'People glue their hats to their heads.']),
       cam: crowdCam,
       cast: {
-        crowd1: { from: [-2.4, 1.2], at: [-3.6, -9], yaw: 180, anim: 'run' },
-        crowd2: { from: [0.2, 1.6], at: [0, -10], yaw: 180, anim: 'run' },
-        crowd3: { from: [2.8, 1.0], at: [4.0, -9], yaw: 180, anim: 'run' },
+        crowd1: { at: [-2.4, 1.2], yaw: 0, face: 'flat' },
+        crowd2: { at: [0.2, 1.6], yaw: 0, face: 'flat' },
+        crowd3: { at: [2.8, 1.0], yaw: 0, face: 'flat' },
       },
     },
     {
-      line: pick([`But ${heroName} didn't run.`, `But ${heroName} stayed.`, `Only ${heroName} stayed.`]),
+      line: pick([`And me? I live on the roof.`, `And me? I never come down.`]),
+      cam: roofCam,
+      cast: { hero: { at: [7.8, 1.3], y0: ROOF, yaw: 0, face: 'grin' } },
+    },
+    {
+      line: pick(['Up here, nothing can fall.', 'Nothing falls up here.']),
       cam: closeUp('hero'),
-      cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'grin' } },
+      cast: { hero: { at: [7.8, 1.3], y0: ROOF, yaw: 0, face: 'smile' } },
+    },
+    {
+      line: pick(['Then the tile under my foot moved.', 'Then the roof tile under my foot slipped.']),
+      cam: roofCam,
+      cast: { hero: { at: [7.8, 1.3], y0: ROOF, yaw: 0, face: 'shock', anim: 'cower' } },
+      props: { tile: { from: [7.0, 3.95, 1.9], at: [6.9, 3.4, 2.1], spin: 0.4 } },
+    },
+    {
+      line: pick(['It fell.', 'Down it came.']),
+      cam: impact,
+      cast: { hero: { at: [7.8, 1.3], y0: ROOF, yaw: 0, face: 'shock', anim: 'cower' } },
+      props: { tile: { from: [7.2, 4.0, 2.1], at: [6.5, 0.35, 2.9], fall: true, spin: 2 } },
+    },
+    {
+      line: pick(['The whole town came out to watch.', 'Everyone ran to the square.']),
+      cam: crowdCam,
+      cast: {
+        crowd1: { from: [-2.4, 1.2], at: [-2.0, 0.2], yaw: 0, face: 'shock', anim: 'walk' },
+        crowd2: { from: [0.2, 1.6], at: [0.2, 0.6], yaw: 0, face: 'shock', anim: 'walk' },
+        crowd3: { from: [2.8, 1.0], at: [2.6, 0.4], yaw: 0, face: 'shock', anim: 'walk' },
+      },
+    },
+    {
+      line: `${keeperName} held out his hand.`,
+      cam: facing,
+      cast: { keeper: { ...keeper, face: 'smug' }, hero: { ...hero, face: 'flat' } },
+      props: { tile: { show: false } },
+    },
+    {
+      line: pick(['I tried to catch it. Too late.', 'I ran for it. I was too late.']),
+      cam: closeUp('hero'),
+      cast: { hero: { ...hero, face: 'flat' } },
     },
   ];
 
@@ -161,68 +187,75 @@ function groundStory(rng, pick, take, { heroName, keeperName }) {
     ending === 'chest'
       ? [
           {
-            line: pick([`${heroName} came back with a chest.`, `So ${heroName} got a chest.`, `${heroName} had a plan. It was a chest.`]),
+            line: pick(['So I put an empty chest on the ground.', 'So I set a chest down. Right on the ground.']),
             cam: square,
-            cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'grin' } },
+            cast: { hero: { ...hero, face: 'grin' } },
             props: { chest: { from: CHEST_AT, at: CHEST_AT, show: true } },
           },
           {
-            line: pick(['He put it right on the ground.', 'Not on the roof. On the ground.', 'He set it down. Then he let go.']),
-            cam: { type: 'wide', at: [3.6, 1.3, 7.4], target: [0.7, 1.2, 3.6], fov: 44 },
-            cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'grin' } },
-            props: { chest: { show: true } },
-          },
-          {
-            line: pick(['The rule said the ground was his.', `So by ${keeperName}'s own rule, the chest was his.`]),
+            line: pick([`By his own rule, it was his.`, `The ground made it his.`]),
             cam: closeUp('keeper'),
             cast: { keeper: { ...keeper, face: 'flat' } },
             props: { chest: { show: true } },
           },
           {
-            line: pick([`${keeperName} carried an empty chest home.`, 'He walked off with nothing inside it.']),
+            line: pick(['He got an empty chest.', 'He got a chest with nothing inside.']),
             cam: orbit('keeper'),
             cast: { keeper: { ...keeper, face: 'flat' } },
             props: { chest: { show: true } },
           },
           {
-            line: pick(['The rule never changed. Nobody dropped anything again.', 'So the town kept its stuff. And he kept an empty box.']),
+            line: pick(['The town kept everything else.', 'Everything was still ours.']),
             cam: gate,
-            cast: { keeper: { from: KEEPER_SPOT, at: [-5.5, -8.5], yaw: 180, anim: 'walk' } },
+            cast: {
+              keeper: { from: KEEPER_SPOT, at: [-5.5, -8.5], yaw: 180, anim: 'walk' },
+              hero: { ...hero, face: 'smile' },
+              crowd1: { at: [-2.4, 1.2], yaw: 0, face: 'smile' },
+            },
             props: { chest: { show: false } },
+          },
+          {
+            line: pick(['The rule never changed. Nobody dropped anything again.', 'So the rule stayed. So did our stuff.']),
+            cam: crowdCam,
+            cast: {
+              hero: { ...hero, face: 'grin' },
+              crowd2: { at: [0.2, 1.6], yaw: 0, face: 'smile' },
+              crowd3: { at: [2.8, 1.0], yaw: 0, face: 'smile' },
+            },
           },
         ]
       : [
           {
-            line: pick([`So ${heroName} rolled a ball into the square.`, `${heroName} had a plan. It was round.`]),
+            line: pick(['So I rolled a ball across the square.', 'I had a plan. It was round.']),
             cam: square,
-            cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'grin', anim: 'cheer' } },
+            cast: { hero: { ...hero, face: 'grin', anim: 'cheer' } },
             props: { ball: { from: [1.2, 0.34, 3.0], at: [-1.0, 0.34, -0.8] } },
           },
           {
-            line: pick([`${keeperName} went after it.`, `And ${keeperName} came running.`, 'He always runs after it.']),
-            cam: { type: 'wide', at: [0.4, 2.8, 10.0], target: [-0.6, 1.4, -0.4], fov: 52 },
+            line: pick([`${keeperName} went after it.`, `And ${keeperName} came running.`]),
+            cam: facing,
             cast: {
-              hero: { at: HERO_SPOT, yaw: 0, face: 'grin' },
-              keeper: { from: KEEPER_SPOT, at: [-1.0, -2.2], yaw: 180, anim: 'run' },
+              hero: { ...hero, face: 'grin' },
+              keeper: { from: KEEPER_SPOT, at: [-1.0, -3.0], yaw: 180, anim: 'run' },
             },
-            props: { ball: { from: [-1.0, 0.34, -0.8], at: [-1.1, 0.34, -1.1] } },
+            props: { ball: { from: [-1.0, 0.34, -0.8], at: [-1.1, 0.34, -1.2] } },
           },
           {
-            line: pick([`The ball stopped. ${keeperName} did not.`, `Then ${keeperName} hit the ground.`]),
+            line: pick([`The ball stopped. He did not.`, `Then ${keeperName} hit the ground.`]),
             cam: closeUp('keeper', { fov: 34 }),
-            cast: { keeper: { at: [-1.2, -2.2], yaw: 0, face: 'shock', anim: 'cower' } },
+            cast: { keeper: { at: [-1.2, -2.6], yaw: 0, face: 'shock', anim: 'cower' } },
             props: { ball: { show: true } },
           },
           {
             line: pick(['Everything that falls is his. Even him.', `By his own rule, ${keeperName} was the ground's now.`]),
             cam: orbit('keeper'),
-            cast: { keeper: { at: [-1.2, -2.2], yaw: 0, face: 'flat', anim: 'cower' } },
+            cast: { keeper: { at: [-1.2, -2.6], yaw: 0, face: 'flat', anim: 'cower' } },
             props: { ball: { show: true } },
           },
           {
             line: pick(['The ball rolled home. He did not.', 'The town still talks about that ball.']),
             cam: gate,
-            cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'grin' } },
+            cast: { hero: { ...hero, face: 'grin' }, crowd1: { at: [-2.4, 1.2], yaw: 0, face: 'smile' } },
             props: { ball: { show: false } },
           },
         ];
@@ -233,7 +266,7 @@ function groundStory(rng, pick, take, { heroName, keeperName }) {
       ending === 'chest'
         ? pick([`${keeperName} and the Empty Chest`, 'In This Town, Gravity Costs Money'])
         : pick(['The Ball That Broke the Rule', `${keeperName} vs a Red Ball`]),
-    shots: [...shared, ...tail],
+    shots: [...opening, ...tail],
   };
 }
 
@@ -242,13 +275,14 @@ function groundStory(rng, pick, take, { heroName, keeperName }) {
 // shout at the same time.
 function loudStory(rng, pick, { heroName, keeperName }) {
   const keeper = { at: KEEPER_SPOT, yaw: 0, face: 'smug' };
+  const hero = { at: HERO_SPOT, yaw: 0, face: 'flat' };
   return {
     id: 'loud',
     title: pick(['The Loudest Man in Town', 'In This Town, Volume Is Law', `${keeperName} Never Stops Talking`]),
     shots: [
       {
-        line: `In this town, the loudest person is always right.`,
-        cam: closeUp('keeper'),
+        line: 'In this town, the loudest person is always right.',
+        cam: closeUp('keeper', { fov: 34 }),
         cast: { keeper },
       },
       {
@@ -257,28 +291,40 @@ function loudStory(rng, pick, { heroName, keeperName }) {
         cast: { keeper: { ...keeper, anim: 'point' } },
       },
       {
-        line: pick([
-          'He shouted over the market. He shouted over the rain.',
-          'He shouted over the school bell. He shouted over the rain.',
-        ]),
+        line: pick(['He shouted over the school bell.', 'He shouted over the market bell.']),
         cam: medium('keeper'),
         cast: { keeper: { ...keeper, anim: 'point' } },
       },
       {
-        line: pick([
-          `${heroName} was quiet. So nobody listened to him.`,
-          `${heroName} was quiet. So he was never right.`,
-        ]),
+        line: pick(['He shouted over the rain.', 'He even shouted over the rain.']),
+        cam: crowdCam,
+        cast: {
+          keeper: { ...keeper, anim: 'point' },
+          crowd1: { at: [-2.4, 1.0], yaw: 0, face: 'shock', anim: 'cower' },
+          crowd2: { at: [0.4, 1.2], yaw: 0, face: 'shock', anim: 'cower' },
+        },
+      },
+      {
+        line: `I was quiet. So I was never right.`,
         cam: closeUp('hero'),
-        cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'flat' } },
+        cast: { hero },
       },
       {
-        line: pick([`But ${heroName} had an idea.`, `${heroName} had an idea.`]),
-        cam: medium('hero'),
-        cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'grin' } },
+        line: pick(['Nobody ever asked what I thought.', 'Nobody asked me anything.']),
+        cam: crowdCam,
+        cast: {
+          hero: { at: [-1.0, 1.0], yaw: 0, face: 'flat' },
+          crowd1: { at: [-2.4, 0.6], yaw: 0, face: 'flat' },
+          crowd2: { at: [0.6, 0.4], yaw: 0, face: 'flat' },
+        },
       },
       {
-        line: 'He told everyone one sentence.',
+        line: pick(['But I had one idea.', 'So I had one idea.']),
+        cam: closeUp('hero', { fov: 32 }),
+        cast: { hero: { ...hero, face: 'grin' } },
+      },
+      {
+        line: 'I told everyone one sentence.',
         cam: crowdCam,
         cast: {
           hero: { at: [0.4, 0.8], yaw: 0, face: 'grin', anim: 'point' },
@@ -288,14 +334,19 @@ function loudStory(rng, pick, { heroName, keeperName }) {
         },
       },
       {
+        line: pick(['Then I waited for noon.', 'Then we all waited for noon.']),
+        cam: gate,
+        cast: { hero: { ...hero, face: 'grin' } },
+      },
+      {
         line: 'At noon, the whole town shouted at once.',
         cam: gate,
         cast: {
           keeper: keeper,
+          hero: { ...hero, face: 'grin' },
           crowd1: { at: [-2.4, 1.2], yaw: 0, face: 'shock' },
           crowd2: { at: [0.2, 1.6], yaw: 0, face: 'shock' },
           crowd3: { at: [2.8, 1.0], yaw: 0, face: 'shock' },
-          hero: { at: HERO_SPOT, yaw: 0, face: 'grin' },
         },
       },
       {
@@ -309,14 +360,14 @@ function loudStory(rng, pick, { heroName, keeperName }) {
         },
       },
       {
-        line: pick([`${keeperName}'s hat fell off.`, `Even ${keeperName} went quiet.`]),
+        line: pick([`${keeperName} ran out of breath.`, `Then ${keeperName} just stopped.`]),
         cam: closeUp('keeper', { fov: 34 }),
         cast: { keeper: { ...keeper, face: 'shock' } },
       },
       {
-        line: pick(['Nobody had ever been louder than him.', 'It was everybody.']),
-        cam: closeUp('hero'),
-        cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'grin' } },
+        line: pick(['Nobody had ever been louder than him.', 'It was everybody at once.']),
+        cam: facing,
+        cast: { keeper: { ...keeper, face: 'flat' }, hero: { ...hero, face: 'grin' } },
       },
       {
         line: pick(['So the town changed the rule.', 'So the rule changed that day.']),
@@ -325,11 +376,11 @@ function loudStory(rng, pick, { heroName, keeperName }) {
       },
       {
         line: pick([
-          `Now the quietest person is right. ${keeperName} hasn't said a word since.`,
+          `Now the quietest person is right. Nobody has heard him since.`,
           `Now the quietest person is right. He has not spoken since.`,
         ]),
         cam: gate,
-        cast: { crowd1: { at: [-2.4, 1.2], yaw: 0, face: 'smile' }, hero: { at: HERO_SPOT, yaw: 0, face: 'grin' } },
+        cast: { crowd1: { at: [-2.4, 1.2], yaw: 0, face: 'smile' }, hero: { ...hero, face: 'grin' } },
       },
     ],
   };
@@ -340,6 +391,7 @@ function loudStory(rng, pick, { heroName, keeperName }) {
 // for the one thing the keeper cannot keep.
 function wordStory(rng, pick, { heroName, keeperName }) {
   const keeper = { at: KEEPER_SPOT, yaw: 0, face: 'smug' };
+  const hero = { at: HERO_SPOT, yaw: 0, face: 'grin' };
   return {
     id: 'word',
     title: pick(['The Town Where Words Come True', 'In This Town, Never Say Gold', `${keeperName} Said Too Much`]),
@@ -347,7 +399,7 @@ function wordStory(rng, pick, { heroName, keeperName }) {
       {
         line: 'In this town, everything you say comes true.',
         cam: closeUp('hero', { fov: 34 }),
-        cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'shock' } },
+        cast: { hero: { ...hero, face: 'shock' } },
       },
       {
         line: pick(['So nobody said anything. Ever.', 'So the town went quiet. All of it.']),
@@ -362,7 +414,7 @@ function wordStory(rng, pick, { heroName, keeperName }) {
       {
         line: pick([`Then ${keeperName} said he owned this town.`, `Then ${keeperName} said the town was his.`]),
         cam: medium('keeper'),
-        cast: { keeper: { ...keeper, face: 'smug', anim: 'point' } },
+        cast: { keeper: { ...keeper, anim: 'point' } },
       },
       {
         line: pick(['And just like that, he did.', 'And it was. Just like that.']),
@@ -370,26 +422,40 @@ function wordStory(rng, pick, { heroName, keeperName }) {
         cast: { keeper: { ...keeper, anim: 'point' } },
       },
       {
-        line: pick([`So ${heroName} said he wanted a chest of gold.`, `${heroName} said one small thing: a chest of gold.`]),
-        cam: closeUp('hero'),
-        cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'grin' } },
+        line: pick(['He said the school was his too.', 'He said the bank and the school were his.']),
+        cam: crowdCam,
+        cast: {
+          keeper: { ...keeper, face: 'smug' },
+          crowd1: { at: [-2.4, 1.2], yaw: 0, face: 'flat' },
+          crowd2: { at: [0.2, 1.6], yaw: 0, face: 'flat' },
+        },
       },
       {
-        line: pick(['One fell out of the sky.', 'And one landed in front of him.']),
+        line: `I said one small thing.`,
+        cam: closeUp('hero'),
+        cast: { hero: { ...hero, face: 'grin' } },
+      },
+      {
+        line: 'A chest of gold.',
+        cam: closeUp('hero', { fov: 30 }),
+        cast: { hero },
+      },
+      {
+        line: pick(['One fell out of the sky.', 'And one landed in front of me.']),
         cam: { type: 'wide', at: [4.4, 2.0, 8.6], target: [1.0, 2.4, 3.2], fov: 48 },
-        cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'shock' } },
+        cast: { hero: { ...hero, face: 'shock' } },
         props: { chest: { from: [1.3, 5.0, 3.4], at: CHEST_AT, fall: true } },
       },
       {
         line: pick([`${keeperName} said to hand it over.`, `Then ${keeperName} said it was his.`]),
         cam: closeUp('keeper', { fov: 34 }),
-        cast: { keeper: { ...keeper, face: 'angry' } },
+        cast: { keeper: { ...keeper, face: 'smug' } },
         props: { chest: { show: true } },
       },
       {
-        line: pick([`So ${heroName} asked for everything ${keeperName} owned.`, `${heroName} said: give me everything you own.`]),
+        line: pick([`So I asked for everything he owned.`, 'So I said: give me everything you own.']),
         cam: closeUp('hero', { fov: 32 }),
-        cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'grin' } },
+        cast: { hero },
         props: { chest: { show: true } },
       },
       {
@@ -403,12 +469,12 @@ function wordStory(rng, pick, { heroName, keeperName }) {
         props: { chest: { show: false } },
       },
       {
-        line: pick(['Then he gave it all back.', `${heroName} gave it all back.`]),
+        line: pick(['Then I gave it all back.', 'So I gave it all back.']),
         cam: medium('hero'),
-        cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'smile' } },
+        cast: { hero: { ...hero, face: 'smile' } },
       },
       {
-        line: pick(['The town had everything. He had a hat.', 'The town got it all. He was left with a hat.']),
+        line: pick(['The town had everything. He had a hat.', 'The town got it all. He kept his hat.']),
         cam: gate,
         cast: {
           keeper: { ...keeper, face: 'flat' },
@@ -422,22 +488,32 @@ function wordStory(rng, pick, { heroName, keeperName }) {
         cam: closeUp('keeper', { fov: 34 }),
         cast: { keeper: { ...keeper, face: 'flat' } },
       },
+      {
+        line: pick(['So the town is quiet again. Just in case.', 'Nobody says anything now. Just in case.']),
+        cam: crowdCam,
+        cast: {
+          hero: { ...hero, face: 'grin' },
+          crowd1: { at: [-2.4, 1.2], yaw: 0, face: 'flat' },
+          crowd2: { at: [0.2, 1.6], yaw: 0, face: 'flat' },
+        },
+      },
     ],
   };
 }
 
 // -------------------------------------------------------------------- sharing
-// Everything is shared, so the keeper takes everything until the town comes to
-// collect its half.
+// Everything is shared, but the keeper never shares his half, so the town comes
+// to collect.
 function shareStory(rng, pick, { heroName, keeperName }) {
   const keeper = { at: KEEPER_SPOT, yaw: 0, face: 'smug' };
+  const hero = { at: HERO_SPOT, yaw: 0, face: 'grin' };
   const CHEST_NEAR = [0.4, 0, 1.4];
   return {
     id: 'share',
     title: pick(['In This Town, Everything Is Shared', `${keeperName} Shares Nothing`, 'The Town Collected Its Half']),
     shots: [
       {
-        line: 'In this town, everything is shared.',
+        line: 'In this town, everything is shared. Half of it, anyway.',
         cam: gate,
         cast: { keeper: { ...keeper, anim: 'point' } },
       },
@@ -447,7 +523,12 @@ function shareStory(rng, pick, { heroName, keeperName }) {
         cast: { keeper: { ...keeper, anim: 'point' } },
       },
       {
-        line: pick([`So ${keeperName} helped himself.`, `So ${keeperName} took a little of everything.`]),
+        line: pick([`But ${keeperName} never shared his half.`, `${keeperName} kept his half. All of it.`]),
+        cam: closeUp('keeper'),
+        cast: { keeper },
+      },
+      {
+        line: pick(['So he took ours. Every day.', 'So he helped himself to ours.']),
         cam: crowdCam,
         cast: {
           keeper: { ...keeper, face: 'smug' },
@@ -456,36 +537,42 @@ function shareStory(rng, pick, { heroName, keeperName }) {
         },
       },
       {
-        line: pick([`Even ${heroName}'s lunch. Every day.`, `Even ${heroName}'s lunch.`]),
+        line: pick(['Even my lunch. Even my cap.', 'Even my lunch. Every single day.']),
         cam: closeUp('hero'),
-        cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'flat' } },
+        cast: { hero: { ...hero, face: 'flat' } },
       },
       {
-        line: pick([`So ${heroName} brought him a present.`, `${heroName} came with a gift.`]),
+        line: pick(['So I brought him a present.', 'So I brought him something.']),
         cam: square,
-        cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'grin' } },
+        cast: { hero },
         props: { chest: { from: CHEST_NEAR, at: CHEST_NEAR, show: true } },
       },
       {
-        line: pick([`${keeperName} took it. He always takes it.`, `He took it. Of course he did.`]),
-        cam: medium('keeper'),
-        cast: { keeper: { ...keeper, face: 'smug' } },
-        props: { chest: { show: true } },
-      },
-      {
-        line: pick([`Then ${heroName} asked for one small thing.`, `Then ${heroName} asked for something back.`]),
-        cam: closeUp('hero'),
-        cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'grin' } },
-        props: { chest: { show: true } },
-      },
-      {
-        line: pick(['Half of everything he owned.', 'Half. That was all.']),
+        line: pick(['A big yellow chest.', 'A chest. Big and yellow.']),
         cam: medium('hero'),
-        cast: { hero: { at: HERO_SPOT, yaw: 0, face: 'grin' } },
+        cast: { hero },
         props: { chest: { show: true } },
       },
       {
-        line: pick(['The whole town came to collect.', 'And everyone else asked for their half too.']),
+        line: pick(['He took it. He always takes it.', 'He took it. Of course he did.']),
+        cam: facing,
+        cast: { keeper: { ...keeper, face: 'smug' }, hero },
+        props: { chest: { show: true } },
+      },
+      {
+        line: pick(['Then I asked for one small thing.', 'Then I asked for something back.']),
+        cam: closeUp('hero'),
+        cast: { hero },
+        props: { chest: { show: true } },
+      },
+      {
+        line: pick(['Half of everything he owned.', 'Half. That was all I asked for.']),
+        cam: medium('hero'),
+        cast: { hero },
+        props: { chest: { show: true } },
+      },
+      {
+        line: pick(['The whole town asked for its half too.', 'And everyone else asked for theirs.']),
         cam: { type: 'wide', at: [0.2, 2.6, 10.8], target: [-0.6, 1.6, 0.2], fov: 54 },
         cast: {
           keeper: { ...keeper, face: 'shock', anim: 'cower' },
@@ -501,14 +588,17 @@ function shareStory(rng, pick, { heroName, keeperName }) {
         cast: { keeper: { ...keeper, face: 'flat' } },
       },
       {
-        line: pick(['The town still shares everything. Just not with him.', 'Everything is still shared. He just is not invited.']),
+        line: pick(['The town still shares everything.', 'Everything is still shared.']),
         cam: gate,
         cast: {
           crowd1: { at: [-2.4, 1.2], yaw: 0, face: 'smile' },
           crowd2: { at: [0.2, 1.6], yaw: 0, face: 'smile' },
-          crowd3: { at: [2.8, 1.0], yaw: 0, face: 'smile' },
-          hero: { at: HERO_SPOT, yaw: 0, face: 'grin' },
         },
+      },
+      {
+        line: pick(['He just is not invited.', 'Just not with him.']),
+        cam: closeUp('hero'),
+        cast: { hero },
       },
     ],
   };
