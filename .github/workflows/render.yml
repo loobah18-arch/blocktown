@@ -44,8 +44,8 @@ jobs:
 
       - run: npm ci
 
-      - name: Check timeline
-        run: node --test test/timeline.test.mjs
+      - name: Check the writer and the timeline
+        run: node --test test/
 
       - name: Install headless chrome
         run: npx puppeteer browsers install chrome
