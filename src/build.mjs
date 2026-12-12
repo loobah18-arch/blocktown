@@ -1,0 +1,84 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { buildTimeline } from './timeline.mjs';
+import { synthesize } from './voice.mjs';
+import { makeMusic } from './music.mjs';
+import { renderFrames } from './render.mjs';
+import { mixAudio } from './mux.mjs';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const args = process.argv.slice(2);
+const storyPath = args.find((a) => !a.startsWith('--')) || 'story/pilot.json';
+const flag = (name, fallback = undefined) => {
+  const i = args.indexOf(`--${name}`);
+  if (i === -1) return fallback;
+  const next = args[i + 1];
+  return next && !next.startsWith('--') ? next : true;
+};
+
+const preview = !!flag('preview');
+const still = flag('still');
+const stills = flag('stills');
+const limit = flag('limit') ? Number(flag('limit')) : undefined;
+const outArg = flag('out');
+const withMusic = !flag('no-music');
+
+const story = JSON.parse(fs.readFileSync(path.resolve(ROOT, storyPath), 'utf8'));
+const slug = story.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'episode';
+const work = path.join(ROOT, 'work', slug);
+fs.mkdirSync(work, { recursive: true });
+fs.mkdirSync(path.join(ROOT, 'out'), { recursive: true });
+
+const t0 = Date.now();
+const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${m}`);
+
+log(`voice: ${story.shots.length} lines`);
+const voices = await synthesize(story, path.join(work, 'voice'));
+
+const timeline = buildTimeline(story, voices, { preview });
+log(`timeline: ${timeline.duration.toFixed(2)}s, ${timeline.frames} frames @ ${timeline.fps}fps, ${timeline.width}x${timeline.height}`);
+for (const s of timeline.shots) {
+  console.log(`   ${s.start.toFixed(2).padStart(6)}s +${s.duration.toFixed(2)}s  ${s.cam.type.padEnd(7)} ${s.line.slice(0, 58)}`);
+}
+
+const videoOnly = path.join(work, 'silent.mp4');
+
+if (stills) {
+  const times = String(stills).split(',').map(Number);
+  await renderFrames({ story, timeline, root: ROOT, stills: times });
+  process.exit(0);
+}
+
+if (still !== undefined) {
+  const at = Number(still);
+  console.log(`still at ${at}s`);
+  await renderFrames({
+    story, timeline, outFile: videoOnly, root: ROOT, limit: 1, from: at,
+    onProgress: () => {},
+  });
+  const png = path.join(ROOT, 'out', `${slug}-still.png`);
+  await new Promise((resolve, reject) => {
+    const p = spawn('ffmpeg', ['-y', '-v', 'error', '-ss', '0', '-i', videoOnly, '-frames:v', '1', png], { stdio: 'inherit' });
+    p.on('close', (c) => (c === 0 ? resolve() : reject(new Error('still failed'))));
+  });
+  console.log(`\nstill -> ${path.relative(ROOT, png)}`);
+  process.exit(0);
+}
+
+log('rendering frames');
+await renderFrames({
+  story, timeline, outFile: videoOnly, root: ROOT, limit,
+  onProgress: (n, total) => {
+    if (n % 60 === 0) log(`  frame ${n}/${total}`);
+  },
+});
+
+const finalOut = path.resolve(ROOT, outArg || `out/${slug}.mp4`);
+const music = path.join(work, 'music.wav');
+if (withMusic) makeMusic(music, timeline.duration + 0.5);
+log('mixing audio');
+await mixAudio({ timeline, voices, video: videoOnly, music: withMusic ? music : null, out: finalOut });
+
+const size = (fs.statSync(finalOut).size / 1024 / 1024).toFixed(1);
+log(`done -> ${path.relative(ROOT, finalOut)} (${size} MB, ${timeline.duration.toFixed(1)}s)`);

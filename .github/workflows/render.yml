@@ -1,0 +1,68 @@
+name: render
+
+on:
+  workflow_dispatch:
+    inputs:
+      story:
+        description: Story file to render
+        default: story/pilot.json
+        type: string
+      preview:
+        description: Fast half-size render (no depth of field)
+        default: false
+        type: boolean
+      stills:
+        description: Comma separated seconds, renders pictures instead of a video
+        default: ''
+        type: string
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cache chrome
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ hashFiles('package-lock.json') }}
+
+      - run: npm ci
+
+      - name: Install headless chrome
+        run: npx puppeteer browsers install chrome
+
+      - name: Install voice engine
+        run: pip install edge-tts
+
+      - name: Build
+        env:
+          STORY: ${{ inputs.story }}
+          PREVIEW: ${{ inputs.preview }}
+          STILLS: ${{ inputs.stills }}
+        run: |
+          set -e
+          ARGS=""
+          if [ "$PREVIEW" = "true" ]; then ARGS="--preview"; fi
+          if [ -n "$STILLS" ]; then ARGS="$ARGS --stills $STILLS"; fi
+          node src/build.mjs "$STORY" $ARGS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render
+          path: |
+            out/*.mp4
+            out/*.png
+          if-no-files-found: error
+          retention-days: 14

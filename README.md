@@ -1,0 +1,86 @@
+# blocktown
+
+Blocky story shorts, made from a text file and rendered on hardware you do not own.
+
+No models, no textures, no assets to buy. The town, the people and the faces are
+built out of boxes in code, so the whole look is one JSON file away from changing.
+
+## What it makes
+
+A vertical 1080x1920 short: bright blocky town, characters with painted faces,
+hard cuts, an AI voice reading the story, big karaoke captions with the spoken
+word in yellow, and a quiet music bed.
+
+## Making an episode
+
+1. Copy `story/pilot.json` to `story/my-idea.json`.
+2. Change the `shots`. Each shot is one narration line plus a camera:
+
+```json
+{
+  "line": "Because whatever touches the ground... belongs to Mister Gold.",
+  "cam": { "type": "medium", "a": "gold", "dist": 3.4, "height": 1.6 },
+  "cast": { "gold": { "at": [-1.6, -2.4], "yaw": 0, "anim": "point" } }
+}
+```
+
+3. Push it. GitHub renders it. Download the mp4 from the Actions run.
+
+### Camera types
+
+`wide` `medium` `close` `low` `follow` `two` `over` `orbit`
+
+All of them frame whoever is named in `a` (and `b` for two-shots) and drift
+slightly so nothing feels frozen.
+
+### Character moves
+
+`at: [x, z]` is where they walk to during the shot. `yaw` is degrees, 0 looks at
+the default camera side. `anim` is one of
+`idle walk run jump point shrug cheer cower`, `face` is one of
+`smile grin angry shock flat smug`. `y0` lifts someone onto a roof.
+
+### Props
+
+`tile`, `chest`, `ball`. Give a prop `at: [x, y, z]`, and `fall: true` or
+`spin: 1` to animate it inside the shot.
+
+## Running it yourself
+
+```bash
+npm install
+npx puppeteer browsers install chrome
+pip install edge-tts
+node src/build.mjs story/pilot.json            # full quality
+node src/build.mjs story/pilot.json --preview  # fast half-size pass
+node src/build.mjs story/pilot.json --stills 1,4,9   # just pictures, for checking
+```
+
+Output lands in `out/`.
+
+## How the pieces fit
+
+| file | job |
+| --- | --- |
+| `src/timeline.mjs` | turns story + measured voice into a frame-exact timeline |
+| `src/voice.mjs`, `src/tts.py` | one narration mp3 per line, with word timings |
+| `src/engine/` | the 3D town, the characters, the camera, the captions |
+| `src/render.mjs` | headless chrome renders frames, ffmpeg encodes them |
+| `src/mux.mjs` | drops the voice lines onto the picture at their timestamps |
+
+Everything is a pure function of time, so a frame is identical on your phone or
+on a cloud runner.
+
+## Money
+
+GitHub Actions is free for public repositories. A 20 second short costs about
+five minutes of runner time. Nothing else is paid for: the voice is Microsoft's
+free endpoint, the music is generated, the font is Anton (SIL Open Font License).
+
+## Limits worth knowing
+
+- It is a story-short factory, not an animation studio: no cloth, no physics,
+  no facial performance beyond six expressions.
+- One 1080p frame is roughly half a second on a CPU-only runner.
+- Voice needs a network route to Microsoft's speech endpoint; if it is blocked
+  the build falls back to silence rather than failing.

@@ -1,0 +1,17 @@
+{
+  "name": "blocktown",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Blocky story shorts, rendered on a free cloud runner.",
+  "scripts": {
+    "render": "node src/build.mjs story/pilot.json",
+    "preview": "node src/build.mjs story/pilot.json --preview",
+    "still": "node src/build.mjs story/pilot.json --still",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "puppeteer": "^26.1.0",
+    "three": "^0.187.0"
+  }
+}
