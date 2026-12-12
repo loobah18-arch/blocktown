@@ -262,6 +262,7 @@ export function buildTown(scene, seed = 7) {
   chest.add(box(1.2, 0.75, 0.9, '#f2b632', 0, 0.38, 0, { material: goldMat }));
   chest.add(box(1.26, 0.18, 0.96, '#ffd25e', 0, 0.81, 0));
   chest.add(box(0.15, 0.9, 0.94, '#c98f1a', 0, 0.46, 0, { cast: false }));
+  chest.scale.setScalar(0.78);
   chest.position.set(1.5, 0, 4.2);
   chest.visible = false;
   root.add(chest);
