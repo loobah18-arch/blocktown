@@ -52,14 +52,14 @@
     },
     {
       "line": "Because whatever touches the ground... belongs to Mister Gold.",
-      "cam": { "type": "medium", "a": "gold", "dist": 4.9, "height": 1.6, "look": 1.45, "fov": 40 },
+      "cam": { "type": "medium", "a": "gold", "dist": 5.6, "height": 1.7, "look": 1.5, "fov": 40 },
       "cast": {
         "gold": { "at": [-1.6, -2.4], "yaw": 0, "face": "smug", "anim": "point" }
       }
     },
     {
       "line": "So when Neo's roof tile slipped...",
-      "cam": { "type": "low", "a": "neo", "dist": 9, "height": 1.0, "fov": 42 },
+      "cam": { "type": "low", "a": "neo", "dist": 6.5, "height": 1.3, "fov": 44 },
       "cast": {
         "neo": { "at": [7.8, -1.0], "y0": 3.83, "yaw": 0, "face": "shock", "anim": "cower" }
       },
@@ -78,7 +78,7 @@
     },
     {
       "line": "But Neo didn't run.",
-      "cam": { "type": "close", "a": "neo", "dist": 3.3, "fov": 34 },
+      "cam": { "type": "close", "a": "neo", "dist": 3.9, "fov": 34 },
       "cast": {
         "neo": { "at": [0.4, 3.4], "yaw": 0, "face": "smug" }
       }
