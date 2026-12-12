@@ -255,11 +255,8 @@ function groundStory(rng, pick, { heroName, keeperName }) {
           },
           {
             line: pick([`${keeperName} went after it.`, `And ${keeperName} came running.`]),
-            cam: facing,
-            cast: {
-              hero: { ...hero, face: 'grin' },
-              keeper: { from: KEEPER_SPOT, at: [-1.0, -3.0], yaw: 180, anim: 'run' },
-            },
+            cam: medium('keeper'),
+            cast: { keeper: { from: KEEPER_SPOT, at: [-1.0, -3.0], yaw: 180, anim: 'run' } },
             props: { ball: { from: [-1.0, 0.34, -0.8], at: [-1.1, 0.34, -1.2] } },
           },
           {
