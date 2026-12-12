@@ -53,10 +53,9 @@ function captionsFor(words) {
 
 // A cut inside a long line needs a different angle, or it looks like a glitch.
 function altCam(cam) {
-  if (cam.at && cam.target) {
-    const step = 0.34;
-    return { ...cam, at: cam.at.map((v, i) => v + (cam.target[i] - v) * step) };
-  }
+  // a hand-framed wide (an establishing shot) can't be pushed in safely:
+  // the subject may sit at the edge. Widen the lens instead, same spot.
+  if (cam.at && cam.target) return { ...cam, fov: Math.min(72, (cam.fov || 50) + 12) };
   return { ...cam, type: cam.type === 'close' ? 'medium' : 'close' };
 }
 
