@@ -101,5 +101,10 @@ export function computeCamera(cam, actors, k, t) {
   }
 
   const focus = Math.hypot(pos[0] - target[0], pos[1] - target[1], pos[2] - target[2]);
+  if (c.shake) {
+    // a short jolt, used when something heavy lands
+    const j = Math.sin(t * 63) * 0.05 + Math.sin(t * 41) * 0.03;
+    pos = [pos[0] + j, pos[1] + j * 0.6, pos[2] + j * 0.4];
+  }
   return { pos, target, fov, focus };
 }

@@ -6,6 +6,7 @@ import { synthesize } from './voice.mjs';
 import { makeMusic } from './music.mjs';
 import { renderFrames } from './render.mjs';
 import { mixAudio } from './mux.mjs';
+import { makeSfx } from './sfx.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -87,8 +88,10 @@ await renderFrames({
 const finalOut = path.resolve(ROOT, outArg || `out/${slug}${preview ? '-preview' : ''}.mp4`);
 const music = path.join(work, 'music.wav');
 if (withMusic) makeMusic(music, timeline.duration + 0.5);
+const sfxFiles = makeSfx(path.join(work, 'sfx'));
+const sfx = timeline.sfx.map((e) => ({ ...e, file: sfxFiles[e.name] }));
 log('mixing audio');
-await mixAudio({ timeline, voices, video: videoOnly, music: withMusic ? music : null, out: finalOut });
+await mixAudio({ timeline, voices, video: videoOnly, music: withMusic ? music : null, sfx, out: finalOut });
 
 const size = (fs.statSync(finalOut).size / 1024 / 1024).toFixed(1);
 log(`done -> ${path.relative(ROOT, finalOut)} (${size} MB, ${timeline.duration.toFixed(1)}s)`);

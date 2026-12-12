@@ -17,8 +17,14 @@ word in yellow, and a quiet music bed.
 2. Change the `shots`. Each shot is one narration line plus a camera:
 
 Keep each line to about one breath. Long lines turn into long shots, and long
-shots are what makes a short feel slow; the build prints a warning when a shot
-runs past three and a half seconds.
+shots are what makes a short feel slow. The engine now cuts them for you: any
+shot longer than `cutAt` (2.6 s by default, set it in the story) is split at a
+word boundary and the second half gets a different angle. Shots where someone
+walks in or a prop falls are left whole, because a cut would restart the move.
+
+Whoever the camera points at moves their mouth on every word, so a line reads as
+spoken. Every cut gets a soft whoosh and anything that hits the ground gets a
+thud; both are generated in code, no sound files.
 ```json
 {
   "line": "Because whatever touches the ground... belongs to Mister Gold.",

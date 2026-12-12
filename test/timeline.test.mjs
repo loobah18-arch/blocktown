@@ -112,3 +112,56 @@ test('preview renders at the smaller size', () => {
   const tl = buildTimeline(story, voices, { preview: true });
   assert.deepEqual([tl.width, tl.height], [540, 960]);
 });
+
+test('a long line is cut into two shots with a different camera', () => {
+  const long = {
+    ...story,
+    shots: [{ line: 'one two three four', cast: { a: { at: [1, 1] } }, cam: { type: 'close', a: 'a' } }],
+  };
+  const voice = [{
+    duration: 3.4,
+    words: ['one', 'two', 'three', 'four'].map((text, i) => ({ text, start: i * 0.8, end: i * 0.8 + 0.6 })),
+  }];
+  const tl = buildTimeline(long, voice);
+  assert.equal(tl.shots.length, 2);
+  assert.ok(tl.shots.every((s) => s.duration <= 2.6));
+  assert.equal(tl.shots[0].cam.type, 'close');
+  assert.notEqual(tl.shots[1].cam.type, tl.shots[0].cam.type);
+  assert.equal(tl.shots[0].voice, 0);
+  assert.equal(tl.shots[1].voice, 0);
+  assert.equal(tl.shots[1].lineStart, tl.shots[0].lineStart);
+  assert.equal(tl.shots[1].start, tl.shots[0].end);
+  assert.deepEqual(
+    tl.shots.flatMap((s) => s.captions.flatMap((c) => c.words.map((w) => w.text))),
+    ['one', 'two', 'three', 'four']
+  );
+});
+
+test('a shot with someone walking stays one shot, because a cut would restart the walk', () => {
+  const walk = {
+    ...story,
+    shots: [{ line: 'one two three four', cast: { a: { from: [0, 0], at: [6, 0] } } }],
+  };
+  const voice = [{
+    duration: 3.4,
+    words: ['one', 'two', 'three', 'four'].map((text, i) => ({ text, start: i * 0.8, end: i * 0.8 + 0.6 })),
+  }];
+  assert.equal(buildTimeline(walk, voice).shots.length, 1);
+});
+
+test('every cut gets a whoosh and a falling prop gets a thud', () => {
+  const tl = buildTimeline(story, voices);
+  const whooshes = tl.sfx.filter((e) => e.name === 'whoosh');
+  assert.equal(whooshes.length, tl.shots.length - 1);
+  for (let i = 1; i < tl.shots.length; i++) {
+    assert.ok(Math.abs(whooshes[i - 1].at - tl.shots[i].start) < 0.1);
+  }
+
+  const falling = buildTimeline(
+    { ...story, shots: [{ line: 'hi', props: { tile: { from: [0, 3, 0], at: [0, 0, 0], fall: true } } }] },
+    [{ duration: 1, words: [] }]
+  );
+  const thud = falling.sfx.find((e) => e.name === 'thud');
+  assert.ok(thud, 'a falling prop should thud when it lands');
+  assert.ok(thud.at <= falling.duration && thud.at > falling.duration - 0.3);
+});

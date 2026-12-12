@@ -37,12 +37,66 @@ function estimateWords(line, duration) {
   return raw.map((text, i) => ({ text, start: i * step, end: (i + 1) * step }));
 }
 
+function captionsFor(words) {
+  const caps = chunkWords(words).map((chunk) => ({
+    start: chunk[0].start,
+    end: chunk[chunk.length - 1].end + 0.12,
+    words: chunk.map((w) => ({ text: w.text, start: w.start, end: w.end })),
+  }));
+  // keep the caption up until the next one arrives, so nothing flickers
+  caps.forEach((cap, i) => {
+    if (i < caps.length - 1) cap.end = Math.max(cap.end, caps[i + 1].start - 0.02);
+  });
+  return caps;
+}
+
+// A cut inside a long line needs a different angle, or it looks like a glitch.
+function altCam(cam) {
+  if (cam.at && cam.target) {
+    const step = 0.34;
+    return { ...cam, at: cam.at.map((v, i) => v + (cam.target[i] - v) * step) };
+  }
+  return { ...cam, type: cam.type === 'close' ? 'medium' : 'close' };
+}
+
+// Split [start, end] at word boundaries until no piece is longer than cutAt.
+function planParts(words, start, end, cutAt) {
+  let parts = [[start, end]];
+  for (let guard = 0; guard < 4 && parts.some(([a, b]) => b - a > cutAt); guard++) {
+    const next = [];
+    for (const [a, b] of parts) {
+      if (b - a <= cutAt) {
+        next.push([a, b]);
+        continue;
+      }
+      const mid = (a + b) / 2;
+      let cut = null;
+      let best = Infinity;
+      words.forEach((w, i) => {
+        // never leave a single word on either side of the cut
+        if (i < 1 || i > words.length - 2) return;
+        if (w.start - a < 0.8 || b - w.start < 0.8) return;
+        const d = Math.abs(w.start - mid) - (w.hard || w.soft ? 0.3 : 0);
+        if (d < best) {
+          best = d;
+          cut = w.start;
+        }
+      });
+      if (cut === null) next.push([a, b]);
+      else next.push([a, cut - 0.02], [cut - 0.02, b]);
+    }
+    parts = next;
+  }
+  return parts;
+}
+
 export function buildTimeline(story, voices, { preview = false } = {}) {
   const fps = story.fps || 30;
   const size = story.size || {};
   const [width, height] = preview ? size.preview || [540, 960] : size.final || [1080, 1920];
   const lead = story.voice?.lead ?? DEFAULT_LEAD;
   const tail = story.voice?.tail ?? DEFAULT_TAIL;
+  const cutAt = story.cutAt ?? 2.6;
 
   const pos = {};
   const yaw = {};
@@ -57,6 +111,7 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
     const duration = Math.max(1.1, lead + v.duration + tail);
     const start = clock;
     clock += duration;
+    const end = start + duration;
 
     const tokens = (shot.line || '').match(/\S+/g) || [];
     const marks = tokens.map((t) => ({
@@ -74,22 +129,14 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
       soft: aligned ? marks[i].soft : /[,;:]$/.test(w.text.trim()),
     }));
 
-    const captions = chunkWords(words).map((chunk) => ({
-      start: chunk[0].start,
-      end: chunk[chunk.length - 1].end + 0.12,
-      words: chunk.map((w) => ({ text: w.text, start: w.start, end: w.end })),
-    }));
-    // keep the caption up until the next one arrives, so nothing flickers
-    captions.forEach((cap, i) => {
-      if (i < captions.length - 1) cap.end = Math.max(cap.end, captions[i + 1].start - 0.02);
-    });
-
     const cast = {};
+    let walks = false;
     for (const [name, spec] of Object.entries(shot.cast || {})) {
       const prev = pos[name] || story.start?.[name] || [0, 0];
       const to = (spec.at || prev).slice();
       // people stand where the shot says; add `from` to walk them in
       const from = (spec.from || to).slice();
+      if (Math.hypot(to[0] - from[0], to[1] - from[1]) > 0.15) walks = true;
       const yawFrom = yaw[name] ?? deg(spec.yaw ?? 0);
       const yawTo = spec.yaw === undefined ? yawFrom : deg(spec.yaw);
       cast[name] = {
@@ -107,6 +154,7 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
     }
 
     const props = {};
+    let falls = false;
     for (const [name, spec] of Object.entries(shot.props || {})) {
       const prev = propState[name] || spec.from || spec.at || [0, 0, 0];
       props[name] = {
@@ -117,21 +165,44 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
         spin: spec.spin || 0,
         rot: spec.rot,
       };
+      if (props[name].fall) falls = true;
       propState[name] = props[name].to;
     }
 
-    shots.push({
-      index,
-      start,
-      duration,
-      end: clock,
-      cav: undefined,
-      cam: shot.cam || { type: 'medium' },
-      cast,
-      props,
-      captions,
-      line: shot.line || '',
+    // A long line gets an extra angle. Walking and falling things keep one shot,
+    // because re-cutting them would restart the move halfway.
+    const parts =
+      duration > cutAt && !walks && !falls
+        ? planParts(words, start, end, cutAt)
+        : [[start, end]];
+    const baseCam = shot.cam || { type: 'medium' };
+
+    parts.forEach(([a, b], n) => {
+      const partWords = words.filter((w) => w.start >= a - 0.001 && w.start < b);
+      const from = n === 0 ? start : a;
+      shots.push({
+        index: shots.length,
+        voice: index,
+        lineStart: start,
+        start: from,
+        duration: parts.length === 1 ? duration : b - from,
+        end: b,
+        cam: n === 0 ? baseCam : altCam(baseCam),
+        cast,
+        props,
+        captions: captionsFor(partWords),
+        line: partWords.map((w) => w.text).join(' '),
+      });
     });
+  });
+
+  const sfx = [];
+  shots.forEach((s, i) => {
+    if (i > 0) sfx.push({ name: 'whoosh', at: Math.max(0, s.start - 0.06), gain: 0.2 });
+    // only a prop that actually reaches the ground makes a sound
+    if (Object.values(s.props).some((p) => p.fall && p.to[1] <= 0.6)) {
+      sfx.push({ name: 'thud', at: Math.max(0, s.end - 0.16), gain: 0.6 });
+    }
   });
 
   return {
@@ -142,6 +213,7 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
     duration: clock,
     frames: Math.round(clock * fps),
     shots,
+    sfx,
   };
 }
 

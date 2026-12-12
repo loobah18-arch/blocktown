@@ -161,6 +161,12 @@ function applyShot(shot, t, actors) {
   const k = shotK(shot, t);
   const e = smooth(k);
 
+  // whoever the camera points at is the one saying the line
+  const cap = captionAt(shot, t);
+  const names = Object.keys(shot.cast || {});
+  const speaker = names.includes(shot.cam?.a) ? shot.cam.a : names[0];
+  const speaking = !!cap && cap.words.some((w) => t >= w.start - 0.05 && t <= w.end + 0.08);
+
   for (const [name, s] of Object.entries(shot.cast || {})) {
     const a = actors[name];
     if (!a) continue;
@@ -180,7 +186,7 @@ function applyShot(shot, t, actors) {
 
     let mode = s.anim || (dist > 0.15 ? 'walk' : 'idle');
     if (s.anim === 'auto') mode = dist > 0.15 ? 'walk' : 'idle';
-    a.update(t, mode, dist > 0.15 ? k * dist * 1.9 : 0);
+    a.update(t, mode, dist > 0.15 ? k * dist * 1.9 : 0, speaking && name === speaker);
 
     if (s.face && a.setFace) a.setFace(s.face);
     a.x = x;
