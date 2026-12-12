@@ -60,6 +60,10 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
       end: chunk[chunk.length - 1].end + 0.12,
       words: chunk.map((w) => ({ text: w.text, start: w.start, end: w.end })),
     }));
+    // keep the caption up until the next one arrives, so nothing flickers
+    captions.forEach((cap, i) => {
+      if (i < captions.length - 1) cap.end = Math.max(cap.end, captions[i + 1].start - 0.02);
+    });
 
     const cast = {};
     for (const [name, spec] of Object.entries(shot.cast || {})) {

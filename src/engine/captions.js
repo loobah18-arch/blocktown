@@ -15,7 +15,7 @@ export class Captions {
     this.texture.generateMipmaps = false;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
     this.material = new THREE.MeshBasicMaterial({
       map: this.texture,
       transparent: true,

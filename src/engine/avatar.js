@@ -194,7 +194,7 @@ export function makeAvatar(def = {}) {
   headPivot.add(faceMesh);
 
   const hairGroup = new THREE.Group();
-  hairGroup.position.y = 0;
+  hairGroup.position.y = 0.33;
   (HAIR[def.hairStyle] || HAIR.bob)(hairGroup, def.hair || '#3b2a1e');
   headPivot.add(hairGroup);
   body.add(headPivot);

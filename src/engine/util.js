@@ -53,17 +53,18 @@ export function canvasTexture(w, h, draw) {
 }
 
 // Flat sign / poster with text, centred.
-export function signTexture(lines, { bg = '#f6efdc', fg = '#2b2118', font = 'bold 90px Anton', pad = 40 } = {}) {
-  return canvasTexture(512, 512, (ctx, w, h) => {
+export function signTexture(lines, { bg = '#f6efdc', fg = '#2b2118', font = '90px Anton', width = 512, height = 512, pad = 0 } = {}) {
+  return canvasTexture(width, height, (ctx, w, h) => {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = fg;
     ctx.font = font;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const lh = 100;
+    const size = parseInt(font, 10) || 90;
+    const lh = size * 1.02;
     const y0 = h / 2 - ((lines.length - 1) * lh) / 2;
-    lines.forEach((l, i) => ctx.fillText(l, w / 2 + pad / 10, y0 + i * lh));
+    lines.forEach((l, i) => ctx.fillText(l, w / 2 + pad, y0 + i * lh));
   });
 }
 

@@ -69,7 +69,7 @@ window.studio = {
 
     S.captions = new Captions(W, H);
 
-    if (q.dof !== false) S.post = makePost(W, H, q.msaa !== false && W >= 900 ? 4 : 0);
+    if (q.dof !== false) S.post = makePost(W, H);
 
     // wait for the caption font
     try {
@@ -99,6 +99,12 @@ window.studio = {
 
     const cap = captionAt(shot, t);
     const pop = cap ? 1 + 0.16 * Math.exp(-(t - cap.start) * 18) : 1;
+    let words = [];
+    if (cap) {
+      let active = 0;
+      for (let i = 0; i < cap.words.length; i++) if (t >= cap.words[i].start) active = i;
+      words = cap.words.map((w, i) => ({ text: w.text, active: i === active }));
+    }
 
     if (S.post) {
       S.post.focus = cam.focus;
@@ -116,7 +122,7 @@ window.studio = {
       renderer.render(scene, camera);
     }
 
-    captions.draw(cap ? cap.words : [], pop);
+    captions.draw(words, pop);
     renderer.autoClear = false;
     renderer.render(captions.scene, captions.camera);
     renderer.autoClear = true;
@@ -210,26 +216,25 @@ function lerpAngle(a, b, t) {
 }
 
 // --- depth of field post pass ------------------------------------------------
-function makePost(W, H, samples) {
+function makePost(W, H) {
   const rt = new THREE.WebGLRenderTarget(W, H, {
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
     depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType),
-    samples,
   });
   rt.depthTexture.format = THREE.DepthFormat;
 
   const postScene = new THREE.Scene();
-  const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
   const uniforms = {
     tDiffuse: { value: rt.texture },
     tDepth: { value: rt.depthTexture },
     texel: { value: new THREE.Vector2(1 / W, 1 / H) },
-    focus: { value: 6 },
-    range: { value: 6 },
-    near: { value: 0.1 },
-    far: { value: 400 },
-    maxBlur: { value: 3.2 },
+    focusDist: { value: 6 },
+    focusSpan: { value: 6 },
+    camNear: { value: 0.1 },
+    camFar: { value: 400 },
+    blurMax: { value: 3.0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -240,17 +245,17 @@ function makePost(W, H, samples) {
       uniform sampler2D tDiffuse;
       uniform sampler2D tDepth;
       uniform vec2 texel;
-      uniform float focus, range, near, far, maxBlur;
+      uniform float focusDist, focusSpan, camNear, camFar, blurMax;
 
       float linearDepth(vec2 uv){
         float z = texture2D(tDepth, uv).x;
         float ndc = z * 2.0 - 1.0;
-        return (2.0 * near * far) / (far + near - ndc * (far - near));
+        return (2.0 * camNear * camFar) / (camFar + camNear - ndc * (camFar - camNear));
       }
       float coc(vec2 uv){
         float d = linearDepth(uv);
-        // in front of focus blurs fast, behind blurs slowly
-        float s = d < focus ? (focus - d) / (range * 0.55) : (d - focus) / (range * 1.6);
+        // in front of the focus plane falls off faster than behind it
+        float s = d < focusDist ? (focusDist - d) / (focusSpan * 0.5) : (d - focusDist) / (focusSpan * 1.7);
         return clamp(s, 0.0, 1.0);
       }
       vec3 toSRGB(vec3 c){
@@ -258,8 +263,8 @@ function makePost(W, H, samples) {
       }
       void main(){
         vec3 col = texture2D(tDiffuse, vUv).rgb;
-        float r = coc(vUv) * maxBlur;
-        if (r > 0.35) {
+        float r = coc(vUv) * blurMax;
+        if (r > 0.3) {
           vec3 sum = col;
           float wsum = 1.0;
           for (int i = 0; i < 12; i++) {
@@ -267,9 +272,8 @@ function makePost(W, H, samples) {
             float a = fi * 2.39996323;
             float rad = sqrt((fi + 0.5) / 12.0) * r;
             vec2 off = vec2(cos(a), sin(a)) * rad * texel;
-            float w = 1.0;
-            sum += texture2D(tDiffuse, vUv + off).rgb * w;
-            wsum += w;
+            sum += texture2D(tDiffuse, vUv + off).rgb;
+            wsum += 1.0;
           }
           col = sum / wsum;
         }
@@ -284,8 +288,8 @@ function makePost(W, H, samples) {
     scene: postScene,
     camera: postCamera,
     uniforms,
-    set focus(v) { uniforms.focus.value = v; uniforms.range.value = Math.max(3, v * 0.55); },
-    set near(v) { uniforms.near.value = v; },
-    set far(v) { uniforms.far.value = v; },
+    set focus(v) { uniforms.focusDist.value = v; uniforms.focusSpan.value = Math.max(3, v * 0.6); },
+    set near(v) { uniforms.camNear.value = v; },
+    set far(v) { uniforms.camFar.value = v; },
   };
 }
