@@ -44,9 +44,6 @@ jobs:
 
       - run: npm ci
 
-      - name: Check the writer and the timeline
-        run: node --test test/*.test.mjs
-
       - name: Install headless chrome
         run: npx puppeteer browsers install chrome
 
@@ -55,6 +52,9 @@ jobs:
 
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Check the writer and the timeline
+        run: node --test test/*.test.mjs
 
       - name: Build
         env:
