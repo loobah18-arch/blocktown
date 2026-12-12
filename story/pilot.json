@@ -64,7 +64,7 @@
         "gold": { "at": [-1.6, -2.4], "yaw": 0, "face": "smug", "anim": "point" }
       },
       "props": {
-        "ball": { "at": [0.9, 0.34, -0.9], "show": true }
+        "ball": { "at": [-0.9, 0.34, -0.7], "show": true }
       }
     },
     {
@@ -79,7 +79,7 @@
     },
     {
       "line": "Down it came.",
-      "cam": { "type": "wide", "at": [8.6, 2.9, 4.8], "target": [6.8, 1.3, 2.4], "fov": 42 },
+      "cam": { "type": "wide", "at": [9.4, 3.0, 6.2], "target": [6.9, 1.8, 2.4], "fov": 50 },
       "props": {
         "tile": { "from": [7.2, 4.0, 2.1], "at": [6.5, 0.35, 2.9], "fall": true, "spin": 2 }
       }

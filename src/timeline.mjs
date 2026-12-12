@@ -8,17 +8,26 @@ export function chunkWords(words, maxWords = 3, maxChars = 17) {
   const chunks = [];
   let cur = [];
   let chars = 0;
-  for (const w of words) {
-    const len = w.text.length;
-    if (cur.length && (cur.length >= maxWords || chars + len > maxChars)) {
+  const flush = () => {
+    if (cur.length) {
       chunks.push(cur);
       cur = [];
       chars = 0;
     }
+  };
+  for (const w of words) {
+    const len = w.text.length;
+    if (cur.length && (cur.length >= maxWords || chars + len > maxChars)) flush();
     cur.push(w);
     chars += len;
+    // a full stop or a comma is where a caption is allowed to break
+    if (w.hard || w.soft) flush();
   }
-  if (cur.length) chunks.push(cur);
+  flush();
+  // a lone word on screen reads badly; fold it back into the chunk before it
+  for (let i = chunks.length - 1; i > 0; i--) {
+    if (chunks[i].length === 1) chunks[i - 1].push(...chunks.splice(i, 1)[0]);
+  }
   return chunks;
 }
 
@@ -53,6 +62,8 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
       text: w.text.replace(/[.,!?;:"]+$/g, '').replace(/^["“]+/, ''),
       start: start + lead + w.start,
       end: start + lead + w.end,
+      hard: /[.!?…]$/.test(w.text.trim()),
+      soft: /[,;:]$/.test(w.text.trim()),
     }));
 
     const captions = chunkWords(words).map((chunk) => ({

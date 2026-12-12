@@ -47,7 +47,7 @@ window.studio = {
     sun.shadow.camera.near = 1;
     sun.shadow.camera.far = 90;
     sun.shadow.bias = -0.0009;
-    sun.shadow.normalBias = 0.03;
+    sun.shadow.normalBias = 0.05;
     scene.add(sun);
     scene.add(sun.target);
     sun.target.position.set(0, 0, 0);

@@ -56,6 +56,25 @@ test('cast stands where the shot puts them, and walks only when given a from', (
   assert.deepEqual(walking.shots[0].cast.a.to, [2, 0]);
 });
 
+test('captions break at the end of a sentence, not in the middle of a phrase', () => {
+  const w = (text, t, extra = {}) => ({ text, start: t, end: t + 0.3, ...extra });
+  const words = [
+    w('Every', 0), w('coin', 0.3, { hard: true }),
+    w('Every', 0.6), w('ball', 0.9, { hard: true }),
+    w('Every', 1.2), w('shoe', 1.5, { hard: true }),
+  ];
+  assert.deepEqual(
+    chunkWords(words).map((c) => c.map((x) => x.text).join(' ')),
+    ['Every coin', 'Every ball', 'Every shoe']
+  );
+});
+
+test('a one word tail is folded back so no caption is a single word', () => {
+  const words = "But Neo didn't run".split(' ').map((text, i) => ({ text, start: i, end: i + 0.5, hard: i === 3 }));
+  const chunks = chunkWords(words).map((c) => c.map((x) => x.text).join(' '));
+  assert.deepEqual(chunks, ["But Neo didn't run"]);
+});
+
 test('captions are timed on the narration and sit inside the shot', () => {
   const tl = buildTimeline(story, voices);
   const caps = tl.shots[0].captions;
