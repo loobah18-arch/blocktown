@@ -284,7 +284,7 @@ function makePost(W, H) {
         c = (c - 0.5) * 1.05 + 0.5;
         float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c = mix(vec3(luma), c, 1.06);
-        float vig = smoothstep(0.95, 0.32, length(uv - 0.5));
+        float vig = 1.0 - smoothstep(0.30, 0.95, length(uv - 0.5));
         c *= mix(0.86, 1.0, vig);
         float grain = fract(sin(dot(uv * vec2(1024.0, 768.0) + time, vec2(12.9898, 78.233))) * 43758.5453);
         c += (grain - 0.5) * 0.014;
