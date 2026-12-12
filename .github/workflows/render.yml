@@ -49,6 +49,9 @@ jobs:
       - name: Install voice engine
         run: pip install edge-tts
 
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Build
         env:
           STORY: ${{ inputs.story }}
