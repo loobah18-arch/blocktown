@@ -24,7 +24,8 @@ export function chunkWords(words, maxWords = 3, maxChars = 17) {
     if (w.hard || w.soft) flush();
   }
   flush();
-  // a lone word on screen reads badly; fold it back into the chunk before it
+  // a lone word on screen reads badly; fold it into the chunk next to it
+  if (chunks.length > 1 && chunks[0].length === 1) chunks[1].unshift(...chunks.shift());
   for (let i = chunks.length - 1; i > 0; i--) {
     if (chunks[i].length === 1) chunks[i - 1].push(...chunks.splice(i, 1)[0]);
   }

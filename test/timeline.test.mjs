@@ -75,6 +75,12 @@ test('a one word tail is folded back so no caption is a single word', () => {
   assert.deepEqual(chunks, ["But Neo didn't run"]);
 });
 
+test('a cut that starts on a one word sentence does not leave it alone on screen', () => {
+  const words = ['ball', 'Every', 'shoe'].map((text, i) => ({ text, start: i, end: i + 0.4, hard: i === 0 }));
+  const chunks = chunkWords(words).map((c) => c.map((x) => x.text).join(' '));
+  assert.deepEqual(chunks, ['ball Every shoe']);
+});
+
 test('written punctuation decides caption breaks even when the voice drops it', () => {
   const one = {
     ...story,
