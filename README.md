@@ -62,6 +62,9 @@ node src/build.mjs story/pilot.json --stills 1,4,9   # just pictures, for checki
 
 Output lands in `out/`.
 
+If you would rather watch it render on a free Google Colab machine, open
+`colab/render.ipynb` in Colab and run the cells.
+
 ## How the pieces fit
 
 | file | job |
