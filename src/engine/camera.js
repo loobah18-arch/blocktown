@@ -34,7 +34,9 @@ export function computeCamera(cam, actors, k, t) {
       break;
     }
     case 'close': {
-      const d = (c.dist || H * 1.1) * push;
+      // 1.35 x height keeps a hat and the shoulders in frame; 1.1 used to
+      // shave the top of the head off on tall characters.
+      const d = (c.dist || H * 1.35) * push;
       pos = [ax + fx * d, head + H * 0.02 + drift(3) * 0.03, az + fz * d];
       target = [ax, head, az];
       fov = c.fov || 38;

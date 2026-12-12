@@ -169,10 +169,10 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
       propState[name] = props[name].to;
     }
 
-    // A long line gets an extra angle. Walking and falling things keep one shot,
-    // because re-cutting them would restart the move halfway.
+    // A long line gets an extra angle. Walking, falling things and a visible
+    // prop keep one shot: a cut would restart the move or lose the reveal.
     const parts =
-      duration > cutAt && !walks && !falls
+      duration > cutAt && !walks && !falls && Object.keys(props).length === 0
         ? planParts(words, start, end, cutAt)
         : [[start, end]];
     const baseCam = shot.cam || { type: 'medium' };

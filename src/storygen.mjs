@@ -168,7 +168,7 @@ export function generateStory(seed = 7) {
     ending === 'chest'
       ? {
           line: endLines[0],
-          cam: { type: 'medium', a: 'hero', fov: 38 },
+          cam: { type: 'wide', at: [3.6, 1.3, 7.4], target: [0.7, 1.2, 3.6], fov: 44 },
           cast: { hero: { at: heroSpot, yaw: 0, face: 'grin' } },
           props: { chest: { from: chestAt, at: chestAt, show: true } },
         }
