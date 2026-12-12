@@ -7,10 +7,11 @@ import { makeMusic } from './music.mjs';
 import { renderFrames } from './render.mjs';
 import { mixAudio } from './mux.mjs';
 import { makeSfx } from './sfx.mjs';
+import { generateStory } from './storygen.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
-const storyPath = args.find((a) => !a.startsWith('--')) || 'story/pilot.json';
+const storyPath = args[0] && !args[0].startsWith('--') ? args[0] : 'auto';
 const flag = (name, fallback = undefined) => {
   const i = args.indexOf(`--${name}`);
   if (i === -1) return fallback;
@@ -25,7 +26,14 @@ const limit = flag('limit') ? Number(flag('limit')) : undefined;
 const outArg = flag('out');
 const withMusic = !flag('no-music');
 
-const story = JSON.parse(fs.readFileSync(path.resolve(ROOT, storyPath), 'utf8'));
+const story = storyPath === 'auto'
+  ? (() => {
+      const seedFlag = flag('seed');
+      const seed = typeof seedFlag === 'string' ? Number(seedFlag) : Number(process.env.GITHUB_RUN_ID) || Date.now() % 1000000;
+      if (typeof seedFlag === 'string') console.log(`story: invented from seed ${seed}`);
+      return generateStory(seed);
+    })()
+  : JSON.parse(fs.readFileSync(path.resolve(ROOT, storyPath), 'utf8'));
 const slug = story.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'episode';
 const work = path.join(ROOT, 'work', slug);
 fs.mkdirSync(work, { recursive: true });
@@ -86,8 +94,13 @@ await renderFrames({
 });
 
 const finalOut = path.resolve(ROOT, outArg || `out/${slug}${preview ? '-preview' : ''}.mp4`);
-const music = path.join(work, 'music.wav');
-if (withMusic) makeMusic(music, timeline.duration + 0.5);
+// story.music: a track you actually own, checked into the repo. Left out, we
+// generate one in code.
+const music = story.music ? path.resolve(ROOT, story.music) : path.join(work, 'music.wav');
+if (withMusic && story.music && !fs.existsSync(music)) {
+  throw new Error(`music not found: ${story.music}`);
+}
+if (withMusic && !story.music) makeMusic(music, timeline.duration + 0.5);
 const sfxFiles = makeSfx(path.join(work, 'sfx'));
 const sfx = timeline.sfx.map((e) => ({ ...e, file: sfxFiles[e.name] }));
 log('mixing audio');

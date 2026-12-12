@@ -13,6 +13,19 @@ word in yellow, and a quiet music bed.
 
 ## Making an episode
 
+Every run can invent its own: leave the story as `auto` (the default) and the
+build writes a new episode of the day before rendering it. The seed is the
+GitHub run id, so the same run always makes the same video and the next run
+makes a different one. `node src/build.mjs auto --seed 42` repeats a specific
+episode; `node src/build.mjs auto` makes a fresh one.
+
+Invented episodes keep one proven shot plan (rule, offence, crowd, plan,
+twist) and vary the town rule, keeper, hero, cast colours, item list, voice and
+one of two endings, so the look stays consistent and the story does not.
+Write more line pools in `src/storygen.mjs` to widen it.
+
+To make an episode by hand instead:
+
 1. Copy `story/pilot.json` to `story/my-idea.json`.
 2. Change the `shots`. Each shot is one narration line plus a camera:
 
@@ -68,9 +81,11 @@ default camera side. `anim` is one of
 npm install
 npx puppeteer browsers install chrome
 pip install edge-tts
-node src/build.mjs story/pilot.json            # full quality
-node src/build.mjs story/pilot.json --preview  # fast half-size pass
-node src/build.mjs story/pilot.json --stills 1,4,9   # just pictures, for checking
+node src/build.mjs auto                           # a new episode, invented for this run
+node src/build.mjs auto --preview                 # same, fast half-size pass
+node src/build.mjs auto --stills 1,4,9            # just pictures, for checking
+node src/build.mjs auto --seed 42                 # repeat one specific episode
+node src/build.mjs story/pilot.json               # a story file you wrote
 ```
 
 Output lands in `out/`.
@@ -83,6 +98,7 @@ If you would rather watch it render on a free Google Colab machine, open
 | file | job |
 | --- | --- |
 | `src/timeline.mjs` | turns story + measured voice into a frame-exact timeline |
+| `src/storygen.mjs` | invents an episode (rule, cast, ending) from the run seed |
 | `src/voice.mjs`, `src/tts.py` | one narration mp3 per line, with word timings |
 | `src/engine/` | the 3D town, the characters, the camera, the captions |
 | `src/render.mjs` | headless chrome renders frames, ffmpeg encodes them |
