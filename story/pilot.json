@@ -62,9 +62,6 @@
       "cam": { "type": "medium", "a": "gold", "fov": 40 },
       "cast": {
         "gold": { "at": [-1.6, -2.4], "yaw": 0, "face": "smug", "anim": "point" }
-      },
-      "props": {
-        "ball": { "at": [-0.9, 0.34, -0.7], "show": true }
       }
     },
     {
@@ -110,7 +107,7 @@
     },
     {
       "line": "Mister Gold never saw the box.",
-      "cam": { "type": "close", "a": "gold", "fov": 34 },
+      "cam": { "type": "orbit", "a": "gold", "dist": 3.4, "from": -20, "to": 14, "fov": 40 },
       "cast": {
         "gold": { "at": [-1.6, -2.4], "yaw": 0, "face": "smug" }
       }

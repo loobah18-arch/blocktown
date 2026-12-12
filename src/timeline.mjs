@@ -58,12 +58,20 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
     const start = clock;
     clock += duration;
 
-    const words = (v.words && v.words.length ? v.words : estimateWords(shot.line || '', v.duration)).map((w) => ({
+    const tokens = (shot.line || '').match(/\S+/g) || [];
+    const marks = tokens.map((t) => ({
+      hard: /[.!?…]["')\]]*$/.test(t),
+      soft: /[,;:]["')\]]*$/.test(t),
+    }));
+    const voiced = v.words && v.words.length ? v.words : estimateWords(shot.line || '', v.duration);
+    // the speech service drops punctuation, so align it back on from the written line
+    const aligned = marks.length === voiced.length;
+    const words = voiced.map((w, i) => ({
       text: w.text.replace(/[.,!?;:"]+$/g, '').replace(/^["“]+/, ''),
       start: start + lead + w.start,
       end: start + lead + w.end,
-      hard: /[.!?…]$/.test(w.text.trim()),
-      soft: /[,;:]$/.test(w.text.trim()),
+      hard: aligned ? marks[i].hard : /[.!?…]$/.test(w.text.trim()),
+      soft: aligned ? marks[i].soft : /[,;:]$/.test(w.text.trim()),
     }));
 
     const captions = chunkWords(words).map((chunk) => ({

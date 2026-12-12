@@ -75,6 +75,24 @@ test('a one word tail is folded back so no caption is a single word', () => {
   assert.deepEqual(chunks, ["But Neo didn't run"]);
 });
 
+test('written punctuation decides caption breaks even when the voice drops it', () => {
+  const one = {
+    ...story,
+    shots: [{ line: 'Every coin. Every ball. Every shoe.', cast: {} }],
+  };
+  const voice = [{
+    duration: 2,
+    words: ['Every', 'coin', 'Every', 'ball', 'Every', 'shoe'].map((text, i) => ({
+      text, start: i * 0.3, end: i * 0.3 + 0.25,
+    })),
+  }];
+  const tl = buildTimeline(one, voice);
+  assert.deepEqual(
+    tl.shots[0].captions.map((c) => c.words.map((w) => w.text).join(' ')),
+    ['Every coin', 'Every ball', 'Every shoe']
+  );
+});
+
 test('captions are timed on the narration and sit inside the shot', () => {
   const tl = buildTimeline(story, voices);
   const caps = tl.shots[0].captions;
