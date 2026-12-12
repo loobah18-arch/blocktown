@@ -38,17 +38,22 @@ test('short lines still get a minimum readable duration and fall back to estimat
   assert.equal(tl.shots[2].captions[0].words[0].text, 'six');
 });
 
-test('cast walks from where they were to where the story puts them', () => {
+test('cast stands where the shot puts them, and walks only when given a from', () => {
   const tl = buildTimeline(story, voices);
   const s0 = tl.shots[0].cast.a;
-  assert.deepEqual(s0.from, [0, 0]);
+  assert.deepEqual(s0.from, [1, 1]);
   assert.deepEqual(s0.to, [1, 1]);
   const s2 = tl.shots[2].cast.a;
-  assert.deepEqual(s2.from, [1, 1]);
-  assert.deepEqual(s2.to, [4, 4]);
+  assert.deepEqual(s2.from, [4, 4]);
   assert.equal(s2.y0, 2);
-  // b is untouched by shot 0 and keeps its start position
-  assert.deepEqual(tl.shots[1].cast.b.from, [2, 0]);
+  assert.deepEqual(tl.shots[1].cast.b.from, [3, 1]);
+
+  const walking = buildTimeline(
+    { ...story, shots: [{ line: 'hi', cast: { a: { from: [0, 0], at: [2, 0] } } }] },
+    [{ duration: 1, words: [] }]
+  );
+  assert.deepEqual(walking.shots[0].cast.a.from, [0, 0]);
+  assert.deepEqual(walking.shots[0].cast.a.to, [2, 0]);
 });
 
 test('captions are timed on the narration and sit inside the shot', () => {
