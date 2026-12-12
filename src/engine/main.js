@@ -3,7 +3,7 @@ import { buildTown } from './town.js';
 import { makeAvatar } from './avatar.js';
 import { computeCamera } from './camera.js';
 import { Captions } from './captions.js';
-import { clamp, lerp, smooth } from './util.js';
+import { clamp, lerp, smooth, discTexture } from './util.js';
 
 const S = {};
 
@@ -58,13 +58,21 @@ window.studio = {
     S.town = buildTown(scene, story.seed || 7);
 
     S.actors = {};
+    const blob = discTexture();
     for (const [name, def] of Object.entries(story.cast || {})) {
       const av = makeAvatar(def);
       const holder = new THREE.Group();
       holder.add(av.group);
       holder.visible = false;
       scene.add(holder);
-      S.actors[name] = { ...av, holder, h: def.height || 1, y0: 0, yaw: 0, x: 0, z: 0 };
+      const shadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.9 })
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.visible = false;
+      scene.add(shadow);
+      S.actors[name] = { ...av, holder, shadow, h: av.height, y0: 0, yaw: 0, x: 0, z: 0 };
     }
 
     S.captions = new Captions(W, H);
@@ -73,7 +81,7 @@ window.studio = {
 
     // wait for the caption font
     try {
-      const face = new FontFace('Anton', 'url(assets/Anton-Regular.ttf)');
+      const face = new FontFace('Anton', 'url(/assets/Anton-Regular.ttf)');
       await face.load();
       document.fonts.add(face);
     } catch (e) {
@@ -110,6 +118,7 @@ window.studio = {
       S.post.focus = cam.focus;
       S.post.near = camera.near;
       S.post.far = camera.far;
+      S.post.time = t;
       renderer.setRenderTarget(S.post.rt);
       renderer.clear();
       renderer.render(scene, camera);
@@ -145,7 +154,10 @@ function shotK(shot, t) {
 }
 
 function applyShot(shot, t, actors) {
-  for (const a of Object.values(actors)) a.holder.visible = false;
+  for (const a of Object.values(actors)) {
+    a.holder.visible = false;
+    a.shadow.visible = false;
+  }
   const k = shotK(shot, t);
   const e = smooth(k);
 
@@ -161,6 +173,10 @@ function applyShot(shot, t, actors) {
     a.holder.position.set(x, y0, z);
     const yaw = lerpAngle(s.yawFrom, s.yawTo, e);
     a.holder.rotation.y = yaw;
+
+    a.shadow.visible = true;
+    a.shadow.position.set(x, y0 + 0.035, z);
+    a.shadow.scale.setScalar(a.h * 0.55);
 
     let mode = s.anim || (dist > 0.15 ? 'walk' : 'idle');
     if (s.anim === 'auto') mode = dist > 0.15 ? 'walk' : 'idle';
@@ -235,6 +251,7 @@ function makePost(W, H) {
     camNear: { value: 0.1 },
     camFar: { value: 400 },
     blurMax: { value: 3.0 },
+    time: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -245,7 +262,7 @@ function makePost(W, H) {
       uniform sampler2D tDiffuse;
       uniform sampler2D tDepth;
       uniform vec2 texel;
-      uniform float focusDist, focusSpan, camNear, camFar, blurMax;
+      uniform float focusDist, focusSpan, camNear, camFar, blurMax, time;
 
       float linearDepth(vec2 uv){
         float z = texture2D(tDepth, uv).x;
@@ -260,6 +277,18 @@ function makePost(W, H) {
       }
       vec3 toSRGB(vec3 c){
         return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0/2.4)) - 0.055, step(vec3(0.0031308), c));
+      }
+      // everything below happens in display space, where these numbers look right
+      vec3 grade(vec3 col, vec2 uv){
+        vec3 c = toSRGB(col);
+        c = (c - 0.5) * 1.05 + 0.5;
+        float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = mix(vec3(luma), c, 1.06);
+        float vig = smoothstep(0.95, 0.32, length(uv - 0.5));
+        c *= mix(0.86, 1.0, vig);
+        float grain = fract(sin(dot(uv * vec2(1024.0, 768.0) + time, vec2(12.9898, 78.233))) * 43758.5453);
+        c += (grain - 0.5) * 0.014;
+        return clamp(c, 0.0, 1.0);
       }
       void main(){
         vec3 col = texture2D(tDiffuse, vUv).rgb;
@@ -277,7 +306,7 @@ function makePost(W, H) {
           }
           col = sum / wsum;
         }
-        gl_FragColor = vec4(toSRGB(col), 1.0);
+        gl_FragColor = vec4(grade(col, vUv), 1.0);
       }
     `,
   });
@@ -291,5 +320,6 @@ function makePost(W, H) {
     set focus(v) { uniforms.focusDist.value = v; uniforms.focusSpan.value = Math.max(3, v * 0.6); },
     set near(v) { uniforms.camNear.value = v; },
     set far(v) { uniforms.camFar.value = v; },
+    set time(v) { uniforms.time.value = v; },
   };
 }

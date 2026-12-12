@@ -68,6 +68,18 @@ export function signTexture(lines, { bg = '#f6efdc', fg = '#2b2118', font = '90p
   });
 }
 
+// Soft round blob used as a fake contact shadow under a character.
+export function discTexture() {
+  return canvasTexture(128, 128, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(0,0,0,0.55)');
+    g.addColorStop(0.5, 'rgba(0,0,0,0.26)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  });
+}
+
 export function skyTexture() {
   return canvasTexture(64, 512, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);

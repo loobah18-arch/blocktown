@@ -3,7 +3,7 @@ import { canvasTexture, box } from './util.js';
 
 const SKIN_DEFAULT = '#f3c9a4';
 
-function drawFace(expr) {
+function drawFace(expr, blink = false) {
   return canvasTexture(256, 256, (ctx, w) => {
     ctx.clearRect(0, 0, w, w);
     ctx.fillStyle = '#241a12';
@@ -22,11 +22,17 @@ function drawFace(expr) {
       ctx.lineTo(x2, y2);
       ctx.stroke();
     };
-    eye(84, 118, 17, 22);
-    eye(172, 118, 17, 22);
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(78, 110, 5, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.arc(166, 110, 5, 0, 7); ctx.fill();
+    if (blink) {
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(68, 118); ctx.lineTo(100, 118); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(156, 118); ctx.lineTo(188, 118); ctx.stroke();
+    } else {
+      eye(84, 118, 17, 22);
+      eye(172, 118, 17, 22);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(78, 110, 5, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(166, 110, 5, 0, 7); ctx.fill();
+    }
 
     switch (expr) {
       case 'angry':
@@ -182,8 +188,12 @@ export function makeAvatar(def = {}) {
   const head = box(0.66, 0.66, 0.66, skin, 0, 0.33, 0, { material: limbMat });
   headPivot.add(head);
   const faces = {};
+  const blinks = {};
   const exprList = ['smile', 'grin', 'angry', 'shock', 'flat', 'smug'];
-  for (const e of exprList) faces[e] = drawFace(e);
+  for (const e of exprList) {
+    faces[e] = drawFace(e);
+    blinks[e] = drawFace(e, true);
+  }
   const faceMat = new THREE.MeshLambertMaterial({
     map: faces[def.face || 'smile'],
     transparent: true,
@@ -209,10 +219,20 @@ export function makeAvatar(def = {}) {
   arms[1].add(anchors.handR);
 
   group.scale.setScalar(s);
+  const bounds = new THREE.Box3().setFromObject(group);
 
-  const state = { phase: 0 };
+  const state = { face: def.face || 'smile' };
+
+  // deterministic blink rhythm, so a character looks the same on every machine
+  let seed = 0;
+  for (const ch of String(def.skin || def.shirt || '')) seed = (seed * 31 + ch.charCodeAt(0)) % 997;
+  const blinkPeriod = 2.4 + (seed % 120) / 100;
 
   function update(t, mode = 'idle', phase = 0) {
+    const blinking = (t + (seed % 200) / 100) % blinkPeriod > blinkPeriod - 0.12;
+    const map = blinking ? blinks[state.face] : faces[state.face];
+    if (faceMat.map !== map) faceMat.map = map;
+
     const p = phase + t;
     let swing = 0, armSwing = 0, bounce = 0, lean = 0, armOut = [0, 0], armLift = [0, 0];
     if (mode === 'walk') {
@@ -259,12 +279,13 @@ export function makeAvatar(def = {}) {
 
   return {
     group,
+    height: bounds.max.y - bounds.min.y,
     parts: { body, torso, headPivot, arms, legs },
     anchors,
     update,
     setFace(name) {
-      faceMat.map = faces[name] || faces.smile;
-      state.face = name;
+      state.face = faces[name] ? name : 'smile';
+      faceMat.map = faces[state.face];
     },
   };
 }

@@ -41,6 +41,16 @@ log(`timeline: ${timeline.duration.toFixed(2)}s, ${timeline.frames} frames @ ${t
 for (const s of timeline.shots) {
   console.log(`   ${s.start.toFixed(2).padStart(6)}s +${s.duration.toFixed(2)}s  ${s.cam.type.padEnd(7)} ${s.line.slice(0, 58)}`);
 }
+for (const s of timeline.shots) {
+  if (s.duration > 3.6) console.warn(`   warn: shot ${s.index} runs ${s.duration.toFixed(1)}s — split that line so the cut comes sooner`);
+}
+timeline.shots.forEach((s, i) => {
+  const prev = timeline.shots[i - 1];
+  const key = (x) => [x.cam.type, x.cam.a || '', (x.cam.at || []).join()].join('|');
+  if (prev && key(prev) === key(s)) {
+    console.warn(`   warn: shots ${prev.index} and ${s.index} share a camera — change the angle`);
+  }
+});
 
 const videoOnly = path.join(work, 'silent.mp4');
 

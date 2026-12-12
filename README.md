@@ -16,6 +16,9 @@ word in yellow, and a quiet music bed.
 1. Copy `story/pilot.json` to `story/my-idea.json`.
 2. Change the `shots`. Each shot is one narration line plus a camera:
 
+Keep each line to about one breath. Long lines turn into long shots, and long
+shots are what makes a short feel slow; the build prints a warning when a shot
+runs past three and a half seconds.
 ```json
 {
   "line": "Because whatever touches the ground... belongs to Mister Gold.",
@@ -35,6 +38,10 @@ Quick look without a full render: set `stills` to `0.9,4,8` and you get PNGs ins
 
 All of them frame whoever is named in `a` (and `b` for two-shots) and drift
 slightly so nothing feels frozen.
+
+`dist` is in metres and optional: leave it out and the shot works out the
+distance from the person's real height, hat included, so a tall character and a
+short one both sit properly in the frame.
 
 ### Character moves
 

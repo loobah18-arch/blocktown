@@ -47,8 +47,41 @@ export function makeMusic(file, duration, { bpm = 76, level = 0.16 } = {}) {
     }
   }
 
-  const pcm = Buffer.alloc(out.length * 2);
-  for (let i = 0; i < out.length; i++) {
+  // a light kick and a soft shaker so the bed has a pulse under the voice
+  const beat = 60 / bpm;
+  for (let b = 0; b * beat < duration; b++) {
+    const start = Math.floor(b * beat * sr);
+    const kickLen = Math.floor(0.16 * sr);
+    for (let i = 0; i < kickLen; i++) {
+      const t = i / sr;
+      const env = Math.exp(-t * 26);
+      const f = 46 + 70 * Math.exp(-t * 30);
+      const v = Math.sin(2 * Math.PI * f * t) * env * level * 0.55;
+      const idx = (start + i) * 2;
+      if (idx + 1 < out.length) {
+        out[idx] += v;
+        out[idx + 1] += v;
+      }
+    }
+    const hstart = Math.floor((b + 0.5) * beat * sr);
+    const hLen = Math.floor(0.045 * sr);
+    let prev = 0;
+    for (let i = 0; i < hLen; i++) {
+      const t = i / sr;
+      const env = Math.exp(-t * 90);
+      const noise = Math.random() * 2 - 1;
+      const hp = noise - prev * 0.7;
+      prev = noise;
+      const v = hp * env * level * 0.09;
+      const idx = (hstart + i) * 2;
+      if (idx + 1 < out.length) {
+        out[idx] += v;
+        out[idx + 1] += v;
+      }
+    }
+  }
+
+  const pcm = Buffer.alloc(out.length * 2);  for (let i = 0; i < out.length; i++) {
     const v = Math.max(-1, Math.min(1, out[i] * 0.7));
     pcm.writeInt16LE((v * 32767) | 0, i * 2);
   }
