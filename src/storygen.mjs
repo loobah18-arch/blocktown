@@ -29,10 +29,11 @@ const impact = { type: 'wide', at: [9.6, 1.0, 8.0], target: [6.5, 1.9, 2.4], fov
 const closeUp = (a, extra = {}) => ({ type: 'close', a, fov: 36, ...extra });
 const medium = (a, extra = {}) => ({ type: 'medium', a, fov: 40, ...extra });
 const orbit = (a, extra = {}) => ({ type: 'orbit', a, dist: 3.4, from: -22, to: 16, fov: 40, ...extra });
-const facing = { type: 'two', a: 'hero', b: 'keeper', dist: 9.0, fov: 50 };
-// hero and keeper look at each other in a two shot: keeper -> hero, hero -> keeper
-const KEEPER_YAW = 30;
-const HERO_YAW = -150;
+// Two-person beats: the pair stands close and faces each other. A vertical
+// frame is narrow, so a 5 m gap needs a camera so far back both turn tiny.
+const facing = { type: 'two', a: 'hero', b: 'keeper', dist: 8.2, fov: 50 };
+const FACING_KEEPER = { at: [-0.6, -0.4], yaw: 33 };
+const FACING_HERO = { at: [0.7, 1.6], yaw: -147 };
 
 export function generateStory(seed = 7) {
   const rng = mulberry32(seed);
@@ -176,7 +177,7 @@ function groundStory(rng, pick, { heroName, keeperName }) {
     {
       line: `${keeperName} held out his hand.`,
       cam: facing,
-      cast: { keeper: { ...keeper, yaw: KEEPER_YAW, face: 'smug' }, hero: { ...hero, yaw: HERO_YAW, face: 'flat' } },
+      cast: { keeper: { ...FACING_KEEPER, face: 'smug' }, hero: { ...FACING_HERO, face: 'flat' } },
       props: { tile: { show: false } },
     },
     {
@@ -370,7 +371,7 @@ function loudStory(rng, pick, { heroName, keeperName }) {
       {
         line: pick(['Nobody had ever been louder than him.', 'It was everybody at once.']),
         cam: facing,
-        cast: { keeper: { ...keeper, yaw: KEEPER_YAW, face: 'flat' }, hero: { ...hero, yaw: HERO_YAW, face: 'grin' } },
+        cast: { keeper: { ...FACING_KEEPER, face: 'flat' }, hero: { ...FACING_HERO, face: 'grin' } },
       },
       {
         line: pick(['So the town changed the rule.', 'So the rule changed that day.']),
@@ -559,7 +560,7 @@ function shareStory(rng, pick, { heroName, keeperName }) {
       {
         line: pick(['He took it. He always takes it.', 'He took it. Of course he did.']),
         cam: facing,
-        cast: { keeper: { ...keeper, yaw: KEEPER_YAW, face: 'smug' }, hero: { ...hero, yaw: HERO_YAW } },
+        cast: { keeper: { ...FACING_KEEPER, face: 'smug' }, hero: { ...FACING_HERO, face: 'grin' } },
         props: { chest: { show: true } },
       },
       {
