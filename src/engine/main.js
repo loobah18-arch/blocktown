@@ -186,9 +186,9 @@ function applyShot(shot, t, actors) {
 
     let mode = s.anim || (dist > 0.15 ? 'walk' : 'idle');
     if (s.anim === 'auto') mode = dist > 0.15 ? 'walk' : 'idle';
+    if (s.face && a.setFace) a.setFace(s.face);
     a.update(t, mode, dist > 0.15 ? k * dist * 1.9 : 0, speaking && name === speaker);
 
-    if (s.face && a.setFace) a.setFace(s.face);
     a.x = x;
     a.z = z;
     a.y0 = y0;

@@ -310,8 +310,8 @@ export function makeAvatar(def = {}) {
     anchors,
     update,
     setFace(name) {
+      // just remember it: update() picks the right mouth and blink on top
       state.face = faces[name] ? name : 'smile';
-      faceMat.map = faces[state.face];
     },
   };
 }
