@@ -38,8 +38,9 @@ slightly so nothing feels frozen.
 
 ### Character moves
 
-`at: [x, z]` is where they walk to during the shot. `yaw` is degrees, 0 looks at
-the default camera side. `anim` is one of
+`at: [x, z]` is where the person stands in that shot. Add `from: [x, z]` to walk
+them there during the shot instead of cutting. `yaw` is degrees, 0 looks at the
+default camera side. `anim` is one of
 `idle walk run jump point shrug cheer cower`, `face` is one of
 `smile grin angry shock flat smug`. `y0` lifts someone onto a roof.
 
