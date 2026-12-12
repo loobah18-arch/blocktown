@@ -74,7 +74,7 @@ await renderFrames({
   },
 });
 
-const finalOut = path.resolve(ROOT, outArg || `out/${slug}.mp4`);
+const finalOut = path.resolve(ROOT, outArg || `out/${slug}${preview ? '-preview' : ''}.mp4`);
 const music = path.join(work, 'music.wav');
 if (withMusic) makeMusic(music, timeline.duration + 0.5);
 log('mixing audio');
