@@ -4,6 +4,7 @@ import { generateStory } from '../src/storygen.mjs';
 import { buildTimeline } from '../src/timeline.mjs';
 
 const lines = (story) => story.shots.map((s) => s.line).join(' ');
+const CAMS = ['close', 'medium', 'wide', 'orbit', 'two', 'over'];
 
 test('the same seed invents the same story', () => {
   assert.deepEqual(generateStory(1234), generateStory(1234));
@@ -15,42 +16,54 @@ test('a different run gets a different story', () => {
   assert.notEqual(a.title + lines(a), b.title + lines(b));
 });
 
+test('the writer uses all four story families', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 40; seed++) seen.add(generateStory(seed).family);
+  assert.deepEqual([...seen].sort(), ['ground', 'loud', 'share', 'word']);
+});
+
 test('invented stories are complete and readable', () => {
-  for (const seed of [1, 2, 3, 99, 4242, 777777]) {
+  for (let seed = 1; seed <= 12; seed++) {
     const story = generateStory(seed);
     assert.ok(story.title.length > 4);
-    assert.ok(story.shots.length >= 9);
+    assert.ok(story.shots.length >= 10 && story.shots.length <= 14, `${seed}: ${story.shots.length} shots`);
     for (const shot of story.shots) {
       assert.ok(shot.line.trim().length > 0);
       assert.doesNotMatch(shot.line, /[{}]/);
-      assert.ok(shot.line.split(/\s+/).length <= 12);
-      assert.ok(shot.cam && shot.cam.type);
+      assert.ok(shot.line.split(/\s+/).length <= 12, `long line: ${shot.line}`);
+      assert.ok(CAMS.includes(shot.cam.type), `unknown camera: ${shot.cam.type}`);
+      assert.doesNotMatch(shot.line, /\bthe kid\b/);
       for (const [name, spec] of Object.entries(shot.cast || {})) {
         assert.ok(story.cast[name], `${name} is in the cast list`);
-        assert.ok(Array.isArray(spec.at), `${name} has a position`);
+        assert.ok(spec.at || spec.from, `${name} has a position`);
       }
       for (const [name, spec] of Object.entries(shot.props || {})) {
         assert.ok(['tile', 'chest', 'ball'].includes(name));
-        assert.ok(Array.isArray(spec.from) && Array.isArray(spec.at), `${name} moves from a to b`);
+        for (const key of ['from', 'at']) {
+          if (spec[key]) assert.equal(spec[key].length, 3, `${seed}: ${name}.${key} is xyz`);
+        }
+        assert.ok(spec.from || spec.at || typeof spec.show === 'boolean', `${seed}: ${name} does something`);
       }
-    }
-    // every acting shot must frame someone the story actually has
-    for (const shot of story.shots) {
       const framed = shot.cam.a || shot.cam.b;
       if (framed) assert.ok(story.cast[framed], `${framed} exists`);
     }
+    // every episode ends on a closing beat, not on a cut-off sentence
+    const last = story.shots[story.shots.length - 1];
+    assert.ok(last.line.split(/\s+/).length >= 4, `weak ending: ${last.line}`);
+    assert.match(last.line, /\.$/);
   }
 });
 
 test('an invented story turns into a playable timeline', () => {
-  const story = generateStory(2026);
-  const voices = story.shots.map((shot) => ({
-    mp3: 'voice.mp3',
-    duration: 0.32 * shot.line.split(/\s+/).length + 0.4,
-    words: [],
-  }));
-  const timeline = buildTimeline(story, voices);
-  assert.ok(timeline.duration > 12);
-  assert.equal(timeline.shots.length >= story.shots.length, true);
-  for (const shot of timeline.shots) assert.ok(shot.duration > 0.2);
+  for (const seed of [7, 12, 21, 33]) {
+    const story = generateStory(seed);
+    const voices = story.shots.map((shot) => ({
+      mp3: 'voice.mp3',
+      duration: 0.32 * shot.line.split(/\s+/).length + 0.4,
+      words: [],
+    }));
+    const timeline = buildTimeline(story, voices);
+    assert.ok(timeline.duration > 20 && timeline.duration < 75, `${seed}: ${timeline.duration}s`);
+    for (const shot of timeline.shots) assert.ok(shot.duration > 0.2);
+  }
 });
