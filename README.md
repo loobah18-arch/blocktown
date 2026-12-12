@@ -127,8 +127,8 @@ on a cloud runner.
 
 ## Money
 
-GitHub Actions is free for public repositories. A 20 second short costs about
-five minutes of runner time. Nothing else is paid for: the voice is Microsoft's
+GitHub Actions is free for public repositories. A 50 second short costs about
+twelve minutes of runner time. Nothing else is paid for: the voice is Microsoft's
 free endpoint, the music is generated, the font is Anton (SIL Open Font License).
 
 ## Limits worth knowing
