@@ -33,13 +33,13 @@ export function mixAudio({ timeline, voices, video, music, out }) {
   }
 
   filters.push(
-    `${labels.join('')}amix=inputs=${labels.length}:normalize=0:duration=longest,alimiter=limit=0.95[aout]`
+    `${labels.join('')}amix=inputs=${labels.length}:normalize=0:duration=longest,alimiter=limit=0.95,loudnorm=I=-14:TP=-1.5:LRA=11[aout]`
   );
   return run([
     ...input,
     '-filter_complex', filters.join(';'),
     '-map', '0:v', '-map', '[aout]',
-    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k',
+    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000',
     '-t', timeline.duration.toFixed(3),
     '-movflags', '+faststart',
     out,
