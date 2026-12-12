@@ -59,12 +59,12 @@
     },
     {
       "line": "So when Neo's roof tile slipped...",
-      "cam": { "type": "low", "a": "neo", "dist": 4.6, "height": 1.5, "fov": 40 },
+      "cam": { "type": "low", "a": "neo", "dist": 5.6, "height": 1.6, "fov": 44 },
       "cast": {
-        "neo": { "at": [7.8, -1.0], "y0": 3.83, "yaw": 0, "face": "shock", "anim": "cower" }
+        "neo": { "at": [7.8, 1.3], "y0": 3.83, "yaw": 0, "face": "shock", "anim": "cower" }
       },
       "props": {
-        "tile": { "from": [7.0, 3.9, 2.2], "at": [6.6, 1.0, 3.0], "fall": true, "spin": 1 }
+        "tile": { "from": [7.0, 3.95, 1.9], "at": [6.5, 1.0, 2.7], "fall": true, "spin": 1 }
       }
     },
     {
