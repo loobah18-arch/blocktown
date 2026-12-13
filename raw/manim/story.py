@@ -40,8 +40,8 @@ class RobloxStory(Scene):
     def construct(self):
         self.camera.background_color = "#87b5e5"
         ys = [1.2, 0.9, 0.6, 0.3]
-        keeper = block_person("#2a2a33", "tophat").shift(LEFT * 2.2 + DOWN * 0.2)
-        hero = block_person("#2f4a6b", "cap").shift(RIGHT * 2.2 + DOWN * 0.2)
+        keeper = block_person("#2a2a33", "tophat").scale(2.3).shift(LEFT * 2.2 + DOWN * 0.2)
+        hero = block_person("#2f4a6b", "cap").scale(2.3).shift(RIGHT * 2.2 + DOWN * 0.2)
         tile = Rectangle(width=0.7, height=0.18, color="#b5563f", fill_opacity=1)
         tile.move_to(UP * 3.4 + RIGHT * 0.8)
         chest = VGroup(
@@ -52,7 +52,7 @@ class RobloxStory(Scene):
 
         def line_at(i):
             cap = Text(LINES[i], font="Anton", color=WHITE).scale_to_fit_width(8.6)
-            cap.to_edge(DOWN, buff=1.7)
+            cap.scale(1.35).to_edge(DOWN, buff=1.7)
             cap.set_stroke(BLACK, width=4)
             wav = os.path.join(HERE, "voice", f"line{i}.wav")
             return cap, wav_dur(wav) if os.path.exists(wav) else 2.5
