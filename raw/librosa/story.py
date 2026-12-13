@@ -95,14 +95,14 @@ FPS = 12
 N = int(total_dur * FPS)
 fig, ax = plt.subplots(figsize=(9, 16))
 ax.set_xlim(0, 9)
-ax.set_ylim(0, 16)
+ax.set_ylim(0, 11)
 ax.axis("off")
 
 for f in range(N):
     t = f / FPS
     ax.clear()
     ax.set_xlim(0, 9)
-    ax.set_ylim(0, 16)
+    ax.set_ylim(0, 11)
     ax.axis("off")
     sky = sky_color(t)
     ax.add_patch(Rectangle((0, 0), 9, 16, color=sky))
@@ -125,8 +125,8 @@ for f in range(N):
             ax.add_patch(Rectangle((cx - 0.45 * s, y0 + h + 0.85 * s), 0.9 * s, 0.22 * s, color="#2f4a6b"))
             ax.add_patch(Rectangle((cx + 0.1 * s, y0 + h + 0.78 * s), 0.7 * s, 0.08 * s, color="#2f4a6b"))
 
-    person(2.0, "#2a2a33", "tophat", s=pulse)
-    person(6.8, "#2f4a6b", "cap")
+    person(2.0, "#2a2a33", "tophat", s=1.9 * pulse)
+    person(6.8, "#2f4a6b", "cap", s=1.9)
     # falling tile
     if t < spans[1][1] + 0.4:
         ty = 11.5 - max(0.0, (t - spans[1][0])) * 9.0
