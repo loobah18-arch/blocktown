@@ -45,8 +45,9 @@ for (let i = 0; i < BEATS.length; i++) {
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', segMp4,
     '-vf', `tpad=stop_mode=clone:stop_duration=${pad.toFixed(3)},scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x141019,fps=30,setsar=1`,
     '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', normMp4], { stdio: 'inherit' });
-  const wrapped = beat.line.toUpperCase().replace(/(.{1,26})(\s|$)/g, (m, g1) => g1.trim() + '\n').trim();
-  fs.writeFileSync(path.join(outDir, `cap${i}.txt`), wrapped);
+  const wrappedLines = beat.line.toUpperCase().split(/(.{1,26})(?=\s|$)/).filter(Boolean).map((t) => t.trim()).filter(Boolean);
+  wrappedLines.forEach((ln, j) => fs.writeFileSync(path.join(outDir, `cap${i}_${j}.txt`), ln));
+  beat.wrappedLines = wrappedLines;
   segs.push({ normMp4, voiceMp3, start: segs.reduce((a, s) => a + s.total, 0), total });
   console.log(`beat ${i}: ${beat.id} video=${segDur.toFixed(2)}s voice=${voiceDur.toFixed(2)}s -> slot ${total.toFixed(2)}s`);
 }
@@ -61,8 +62,11 @@ fc += segs.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${segs.length}:norma
 fc += segs.map((_, i) => `[${i}:v]`).join('') + `concat=n=${segs.length}:v=1:a=0[v0];`;
 let prev = 'v0';
 segs.forEach((s, i) => {
-  fc += `[${prev}]drawtext=textfile=${path.join(outDir, `cap${i}.txt`)}:fontfile=${font}:fontsize=54:fontcolor=white:borderw=7:bordercolor=black:x=(w-text_w)/2:y=h*0.84:enable='between(t,${s.start.toFixed(2)},${(s.start + s.total).toFixed(2)})'[v${i + 1}];`;
-  prev = `v${i + 1}`;
+  BEATS[i].wrappedLines.forEach((_, j) => {
+    const y = 0.80 + j * 0.036;
+    fc += `[${prev}]drawtext=textfile=${path.join(outDir, `cap${i}_${j}.txt`)}:fontfile=${font}:fontsize=52:fontcolor=white:borderw=7:bordercolor=black:x=(w-text_w)/2:y=h*${y.toFixed(3)}:enable='between(t,${s.start.toFixed(2)},${(s.start + s.total).toFixed(2)})'[v${i}${j}];`;
+    prev = `v${i}${j}`;
+  });
 });
 fc = fc.slice(0, -1);
 args.push('-filter_complex', fc, '-map', `[${prev}]`, '-map', '[a]', '-c:v', 'libx264', '-crf', '18', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(outDir, 'pixelfx-story.mp4'));
