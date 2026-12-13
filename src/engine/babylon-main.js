@@ -660,8 +660,8 @@ window.studio = {
     S.shadowGen = shadowGen;
     const hemi = new BABYLON.HemisphericLight('hemi', new BABYLON.Vector3(0, 1, 0), scene);
     hemi.intensity = 0.85;
-    hemi.groundColor = new BABYLON.Color3.FromHexString('#cdbf9b');
-    hemi.diffuseColor = new BABYLON.Color3.FromHexString('#cdeaff');
+    hemi.groundColor = BABYLON.Color3.FromHexString('#cdbf9b');
+    hemi.diffuseColor = BABYLON.Color3.FromHexString('#cdeaff');
 
     // wire shadows for named meshes lazily each frame is wrong; Babylon needs
     // renderables registered: register everything after build via getMeshes
