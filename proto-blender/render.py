@@ -28,10 +28,13 @@ scene.render.image_settings.file_format = "PNG"
 scene.render.fps = 12
 scene.frame_start = 1
 scene.frame_end = 72
-scene.eevee.taa_render_samples = 16
-scene.eevee.use_shadow = True
-scene.eevee.shadow_cube_size = "1024"
-scene.eevee.shadow_cascade_size = "1024"
+for _attr, _val in (("taa_render_samples", 16), ("use_shadows", True), ("use_shadow", True),
+                    ("shadow_cube_size", "1024"), ("shadow_cascade_size", "1024")):
+    if hasattr(scene.eevee, _attr):
+        try:
+            setattr(scene.eevee, _attr, _val)
+        except Exception:
+            pass
 
 world = bpy.data.worlds.new("World")
 scene.world = world
@@ -84,8 +87,7 @@ def box(name, loc, size, material, rot=(0, 0, 0), parent=None):
 
 
 def cyl(name, loc, radius, depth, material, rot=(0, 0, 0), parent=None, verts=14, r2=None):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=radius, depth=depth,
-                                        radius2=radius if r2 is None else r2, location=loc)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=radius, depth=depth, location=loc)
     o = bpy.context.active_object
     o.name = name
     o.rotation_euler = rot
