@@ -39,11 +39,22 @@ jobs:
           done
           find raw-out -type f | head -20
 
-      - name: Render the PixelFX story (acted beats + timed voice)
+      - name: Install blocktown deps + Chrome + voice engine (story footage)
         run: |
+          npm ci --no-audit --no-fund 2>&1 | tail -2
+          npx puppeteer browsers install chrome 2>&1 | tail -2
           pip install -q --break-system-packages edge-tts 2>&1 | tail -1
-          node raw/pixelfx/story.mjs 2>&1 | tail -8
-          ls -lh raw-out/pixelfx-story.mp4
+
+      - name: Render the three.js story preview (seed 5, chest ending)
+        run: |
+          node src/build.mjs auto --seed 5 --preview > build.log 2>&1 || true
+          grep -E "^\s*[0-9]+\.[0-9]+s" build.log | head -30
+          ls out/
+
+      - name: Composite PixelFX effects into the story at its beats
+        run: |
+          node raw/pixelfx/composite.mjs 2>&1 | tail -8
+          ls -lh raw-out/pixelfx-story2.mp4
 
       - uses: actions/upload-artifact@v4
         with:
