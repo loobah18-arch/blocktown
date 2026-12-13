@@ -160,6 +160,7 @@ function buildActor(scene, def, idx) {
   const faceMesh = BABYLON.MeshBuilder.CreatePlane('face' + idx, { width: 0.64, height: 0.64 }, scene);
   faceMesh.material = faceMat;
   faceMesh.position.set(0, 0.33, 0.331);
+  faceMesh.rotation.y = Math.PI;
   faceMesh.parent = headPivot;
 
   const hairGroup = new BABYLON.TransformNode('hair' + idx, scene);
@@ -273,7 +274,7 @@ function buildActor(scene, def, idx) {
     }
   }
   return {
-    root, height: 2.9 * s, update,
+    root, headPivot, torso, height: 2.9 * s, update,
     setFace(name) { state.face = faces[name] ? name : 'smile'; },
   };
 }
@@ -324,7 +325,7 @@ function buildTown(scene, seed) {
       const slab = BABYLON.MeshBuilder.CreateBox('roof' + hn + side, { width: slabLen, height: 0.18, depth: d * 1.14 }, scene);
       slab.material = stdMat(scene, 'rf' + hn + side, roofColor);
       slab.position.set(side * w * 0.285, h + h * 0.25, 0);
-      slab.rotation.z = side * ang;
+      slab.rotation.z = -side * ang;
       slab.parent = g;
       shadowed(slab);
     }
@@ -365,6 +366,7 @@ function buildTown(scene, seed) {
   const sign = BABYLON.MeshBuilder.CreatePlane('signPlane', { width: 7.6, height: 1.9 }, scene);
   sign.material = signMat;
   sign.position.set(0, 4.1, 0.19);
+  sign.rotation.y = Math.PI;
   sign.parent = arch;
 
   function tree(x, z, s = 1) {
@@ -712,8 +714,11 @@ window.studio = {
     for (const [name, a] of Object.entries(S.actors)) snap[name] = a;
     const cam = computeCam(shot.cam, snap, shotK(shot, t), t);
     const _k = S.actors.keeper;
-    const _wp = _k?.root?.getWorldPosition ? _k.root.getWorldPosition() : null;
-    S.camDebug = `${shot.cam?.type} pos=${cam.pos.z.toFixed(1)} Kpos=${_k?.root?.position.x.toFixed(2)},${_k?.root?.position.y.toFixed(2)},${_k?.root?.position.z.toFixed(2)} Ken=${_k?.root?.isEnabled()} Kw=${_wp ? _wp.x.toFixed(2) + ',' + _wp.y.toFixed(2) + ',' + _wp.z.toFixed(2) : '?'} Kmesh=${_k?.root?.getChildMeshes ? _k.root.getChildMeshes().filter((m) => m.isEnabled()).length : '?'}`;
+    const _hv = new BABYLON.Vector3();
+    _k?.headPivot?.getWorldPosition(_hv);
+    const _tv = new BABYLON.Vector3();
+    _k?.torso?.getWorldPosition(_tv);
+    S.camDebug = `Khead=${_hv.x.toFixed(1)},${_hv.y.toFixed(1)},${_hv.z.toFixed(1)} Ktorso=${_tv.x.toFixed(1)},${_tv.y.toFixed(1)},${_tv.z.toFixed(1)} Ken=${_k?.root?.isEnabled()}`;
     S.camera.position.copyFrom(cam.pos);
     S.camera.setTarget(cam.target);
     S.camera.fov = cam.fovDeg * Math.PI / 180;
