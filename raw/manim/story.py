@@ -40,18 +40,18 @@ class RobloxStory(Scene):
     def construct(self):
         self.camera.background_color = "#87b5e5"
         ys = [1.2, 0.9, 0.6, 0.3]
-        keeper = block_person("#2a2a33", "tophat").scale(2.3).shift(LEFT * 2.2 + DOWN * 0.2)
-        hero = block_person("#2f4a6b", "cap").scale(2.3).shift(RIGHT * 2.2 + DOWN * 0.2)
+        keeper = block_person("#2a2a33", "tophat").scale(2.6).shift(LEFT * 1.15 + DOWN * 0.4)
+        hero = block_person("#2f4a6b", "cap").scale(2.6).shift(RIGHT * 1.15 + DOWN * 0.4)
         tile = Rectangle(width=0.7, height=0.18, color="#b5563f", fill_opacity=1)
-        tile.move_to(UP * 3.4 + RIGHT * 0.8)
+        tile.move_to(UP * 3.4 + RIGHT * 0.4)
         chest = VGroup(
             RoundedRectangle(width=1.5, height=0.9, corner_radius=0.08, color="#f2b632", fill_opacity=1),
             Rectangle(width=1.55, height=0.22, color="#ffd25e", fill_opacity=1).shift(UP * 0.5),
         ).move_to(DOWN * 2.2)
-        ground = Rectangle(width=11, height=0.25, color="#79b457", fill_opacity=1).to_edge(DOWN, buff=0.9)
+        ground = Rectangle(width=4.8, height=0.3, color="#79b457", fill_opacity=1).to_edge(DOWN, buff=0.9)
 
         def line_at(i):
-            cap = Text(LINES[i], font="Anton", color=WHITE).scale_to_fit_width(8.6)
+            cap = Text(LINES[i], font="Anton", color=WHITE).scale_to_fit_width(4.2)
             cap.scale(1.35).to_edge(DOWN, buff=1.7)
             cap.set_stroke(BLACK, width=4)
             wav = os.path.join(HERE, "voice", f"line{i}.wav")
@@ -65,7 +65,7 @@ class RobloxStory(Scene):
         # 2: the tile falls, keeper points
         cap2, dur = line_at(1)
         self.add_sound(os.path.join(HERE, "voice", "line1.wav"))
-        self.play(tile.animate.move_to(DOWN * 1.1 + RIGHT * 0.8).rotate(PI * 0.8),
+        self.play(tile.animate.move_to(DOWN * 1.1 + RIGHT * 0.4).rotate(PI * 0.8),
                   keeper.animate.shift(UP * 0.15), FadeTransform(cap, cap2), run_time=dur)
 
         # 3: hero puts the empty chest down
