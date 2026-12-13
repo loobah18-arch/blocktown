@@ -14,9 +14,9 @@ const outDir = path.join(root, 'raw-out');
 fs.mkdirSync(outDir, { recursive: true });
 
 const FX = [
-  { id: 'impacts/ground-slam', key: 'slam', scale: 360, x: 90, y: 300 },
-  { id: 'spawn/poof', key: 'poof', scale: 240, x: 190, y: 360 },
-  { id: 'ui/confetti', key: 'confetti', scale: 320, x: 110, y: 280 },
+  { id: 'impacts/ground-slam', key: 'slam', scale: 360, x: 150, y: 550 },
+  { id: 'spawn/poof', key: 'poof', scale: 240, x: 150, y: 570 },
+  { id: 'ui/confetti', key: 'confetti', scale: 360, x: 90, y: 40 },
 ];
 const fxInfo = {};
 for (const f of FX) {
