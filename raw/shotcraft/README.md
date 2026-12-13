@@ -1,4 +1,4 @@
-# Raw ShotCraft run (tools/shotcraft branch)
+# Raw ShotCraft story (tools/shotcraft branch)
 
-Upstream Vincentwei1021/video-shotcraft vendored as a submodule at `vendor/video-shotcraft` (Apache-2.0, unmodified), including its SKILL.md and shot recipe cards under references/.
-The raw run renders the template's own `AiflPromo` composition with Remotion (one still + the full promo), untuned.
+Upstream shotcraft vendored at `vendor/video-shotcraft` (Apache-2.0).
+`raw/shotcraft/remotion/` is a from-scratch Remotion composition (same versions as their template) telling the tile/chest story with their crash-zoom and pull-back recipes, karaoke captions and timed edge-tts voice.

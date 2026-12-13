@@ -53,3 +53,35 @@ jobs:
           path: vendor/video-shotcraft/template/out/promo.mp4
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Generate story voice (edge-tts -> wav into the Remotion public folder)
+        run: |
+          pip install -q --break-system-packages edge-tts 2>&1 | tail -1
+          mkdir -p raw/shotcraft/remotion/public/voice
+          i=0
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            edge-tts --voice en-US-GuyNeural --rate +10% --text "$line" --write-media "raw/shotcraft/remotion/public/voice/line${i}.mp3"
+            ffmpeg -y -v error -i "raw/shotcraft/remotion/public/voice/line${i}.mp3" -ar 44100 "raw/shotcraft/remotion/public/voice/line${i}.wav"
+            i=$((i+1))
+          done < raw/shotcraft/lines.txt
+          python3 raw/shotcraft/prep.py
+          ls raw/shotcraft/remotion/public/voice/
+
+      - name: Install story deps + Chromium
+        working-directory: raw/shotcraft/remotion
+        run: |
+          npm install --no-audit --no-fund 2>&1 | tail -2
+          npx remotion browser ensure 2>&1 | tail -2
+
+      - name: Render the Roblox story composition (crash-zoom intro, pull-back ending)
+        working-directory: raw/shotcraft/remotion
+        run: npx remotion render src/index.ts RobloxStory out/roblox-story.mp4 2>&1 | tail -4; ls -lh out/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raw-shotcraft-story
+          path: raw/shotcraft/remotion/out/roblox-story.mp4
+          if-no-files-found: warn
+          retention-days: 7
