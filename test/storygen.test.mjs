@@ -4,7 +4,7 @@ import { generateStory } from '../src/storygen.mjs';
 import { buildTimeline } from '../src/timeline.mjs';
 
 const lines = (story) => story.shots.map((s) => s.line).join(' ');
-const CAMS = ['close', 'medium', 'wide', 'orbit', 'two', 'over'];
+const CAMS = ['close', 'medium', 'wide', 'orbit', 'two', 'over', 'crashzoom', 'pullback'];
 
 test('the same seed invents the same story', () => {
   assert.deepEqual(generateStory(1234), generateStory(1234));

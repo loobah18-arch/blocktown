@@ -89,6 +89,30 @@ window.studio = {
       S.actors[name] = { ...av, holder, shadow, h: av.height, y0: 0, yaw: 0, x: 0, z: 0, phaseOff: (ph % 100) / 10 };
     }
 
+    // one-shot particle bursts (dust / confetti / shock rings), pixelfx-style
+    // patterns rebuilt as deterministic 3D points: every particle is a pure
+    // function of time, seeded per burst, so frames stay reproducible
+    S.bursts = collectBursts(timeline);
+    S.fxPos = new Float32Array(FX_MAX * 3).fill(-50);
+    S.fxCol = new Float32Array(FX_MAX * 3);
+    const fxGeo = new THREE.BufferGeometry();
+    fxGeo.setAttribute('position', new THREE.BufferAttribute(S.fxPos, 3));
+    fxGeo.setAttribute('color', new THREE.BufferAttribute(S.fxCol, 3));
+    S.fxPoints = new THREE.Points(fxGeo, new THREE.PointsMaterial({
+      size: 0.14, map: blob, transparent: true, depthWrite: false, vertexColors: true, sizeAttenuation: true,
+    }));
+    S.fxPoints.frustumCulled = false;
+    scene.add(S.fxPoints);
+    S.rings = S.bursts.filter((b) => b.type === 'ring').map((b) => {
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40),
+        new THREE.MeshBasicMaterial({ color: '#fff2cc', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(b.x, b.y, b.z);
+      m.visible = false;
+      scene.add(m);
+      return { mesh: m, burst: b };
+    });
+
     S.captions = new Captions(W, H);
 
     if (q.dof !== false) S.post = makePost(W, H);
@@ -112,6 +136,7 @@ window.studio = {
     const shot = shotAt(t);
     applyShot(shot, t, actors);
     S.town.update(t);
+    updateFX(t);
 
     const cam = computeCamera(shot.cam, snapshot(actors, shot), shotK(shot, t), t);
     camera.fov = cam.fov;
@@ -154,6 +179,73 @@ window.studio = {
     return renderer.domElement.toDataURL('image/png');
   },
 };
+
+
+const FX_MAX = 1500;
+const FX_TAU = Math.PI * 2;
+const hash01 = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const CONFETTI_COLS = [[0.95, 0.29, 0.35], [1.0, 0.62, 0.16], [1.0, 0.88, 0.24], [0.35, 0.85, 0.29], [0.24, 0.78, 1.0], [0.49, 0.48, 1.0], [0.96, 0.33, 0.82]];
+
+function collectBursts(tl) {
+  const out = [];
+  for (const shot of tl.shots || []) {
+    for (const p of Object.values(shot.props || {})) {
+      if (p.fall && p.at) out.push({ type: 'dust', t0: shot.start + shot.duration * 0.72, x: p.at[0], y: Math.max(0.12, (p.at[1] || 0) + 0.1), z: p.at[2] });
+    }
+    for (const s of Object.values(shot.cast || {})) {
+      const to = s.to || s.at;
+      if (!to) continue;
+      if (s.anim === 'cheer') out.push({ type: 'confetti', t0: shot.start + 0.2, x: to[0], y: (s.y0 || 0) + 2.1, z: to[1] });
+      if (s.anim === 'cower' && shot.cam?.shake) out.push({ type: 'ring', t0: shot.start + shot.duration * 0.5, x: to[0], y: (s.y0 || 0) + 0.06, z: to[1] });
+    }
+  }
+  return out;
+}
+
+function updateFX(t) {
+  if (!S.fxPoints) return;
+  let n = 0;
+  for (let bi = 0; bi < S.bursts.length; bi++) {
+    const b = S.bursts[bi];
+    if (b.type === 'ring') continue;
+    const life = b.type === 'confetti' ? 1.5 : 0.75;
+    const tau = t - b.t0;
+    if (tau < 0 || tau > life) continue;
+    const count = b.type === 'confetti' ? 70 : 26;
+    for (let i = 0; i < count && n < FX_MAX; i++) {
+      const r1 = hash01(bi * 997 + i * 3 + 1), r2 = hash01(bi * 997 + i * 3 + 2), r3 = hash01(bi * 997 + i * 3 + 3);
+      let x, y, z, col;
+      if (b.type === 'dust') {
+        const ang = r1 * FX_TAU, sp = 0.5 + r2 * 1.3;
+        const rad = sp * tau * (1 - 0.45 * (tau / life));
+        x = b.x + Math.cos(ang) * rad;
+        z = b.z + Math.sin(ang) * rad;
+        y = Math.max(0.04, b.y + (0.25 + r3 * 0.7) * tau - 1.15 * tau * tau);
+        col = [0.84, 0.75, 0.6];
+      } else {
+        const ang = r1 * FX_TAU, sp = 0.4 + r2 * 1.1;
+        x = b.x + Math.cos(ang) * sp * tau;
+        z = b.z + Math.sin(ang) * sp * tau;
+        y = Math.max(0.05, b.y + (1.1 + r3 * 1.5) * tau - 2.4 * tau * tau + Math.sin(tau * 9 + i) * 0.05);
+        col = CONFETTI_COLS[Math.floor(r3 * CONFETTI_COLS.length) % CONFETTI_COLS.length];
+      }
+      S.fxPos[n * 3] = x; S.fxPos[n * 3 + 1] = y; S.fxPos[n * 3 + 2] = z;
+      S.fxCol[n * 3] = col[0]; S.fxCol[n * 3 + 1] = col[1]; S.fxCol[n * 3 + 2] = col[2];
+      n++;
+    }
+  }
+  S.fxPoints.geometry.setDrawRange(0, n);
+  S.fxPoints.geometry.attributes.position.needsUpdate = true;
+  S.fxPoints.geometry.attributes.color.needsUpdate = true;
+  for (const { mesh, burst } of S.rings) {
+    const tau = t - burst.t0;
+    if (tau < 0 || tau > 0.8) { mesh.visible = false; continue; }
+    mesh.visible = true;
+    const sc = 0.4 + tau * 4.5;
+    mesh.scale.set(sc, sc, sc);
+    mesh.material.opacity = 0.75 * (1 - tau / 0.8);
+  }
+}
 
 function shotAt(t) {
   const shots = S.tl.shots;

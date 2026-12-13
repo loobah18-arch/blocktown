@@ -10,6 +10,8 @@ export function dirFromYaw(yaw) {
 }
 
 const HEAD = 0.7; // head centre, as a fraction of total height
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const lerpN = (a, b, t) => a + (b - a) * t;
 
 export function computeCamera(cam, actors, k, t) {
   const c = Object.assign({ fov: 44 }, cam || {});
@@ -91,6 +93,33 @@ export function computeCamera(cam, actors, k, t) {
       pos = [ax + Math.sin(ang) * d, base + (c.height ?? H * 0.55) + drift(9) * 0.02, az + Math.cos(ang) * d];
       target = [ax, head, az];
       fov = c.fov || 44;
+      break;
+    }
+    case 'crashzoom': {
+      // Shotcraft's crash-zoom-punch: rush from wide to close in the first
+      // quarter of the shot (ease-in), overshoot a touch, then settle.
+      const u = clamp01(k / 0.28);
+      const e = u * u * u;
+      const d0 = c.dist || H * 3.0;
+      const d1 = c.distIn || H * 1.22;
+      let d = lerpN(d0, d1, e);
+      if (k > 0.28) d -= Math.sin(Math.min(1, (k - 0.28) / 0.3) * Math.PI) * d1 * 0.06;
+      pos = [ax + fx * d, head + H * 0.02 + drift(3) * 0.03, az + fz * d];
+      target = [ax, head, az];
+      fov = lerpN(52, c.fov || 36, e);
+      break;
+    }
+    case 'pullback': {
+      // Shotcraft's pull-back-isolation: start close on the subject, ease out
+      // to the wide framing over the whole shot (an ending that exhales).
+      const e = 1 - Math.pow(1 - k, 3);
+      const dIn = c.distIn || H * 1.3;
+      const closePos = [ax + fx * dIn, head + H * 0.05, az + fz * dIn];
+      const widePos = c.at || [ax * 0.25, base + H * 1.7, az + H * 4.4];
+      const wideTar = c.target || [ax * 0.5, head, az - 4];
+      pos = [lerpN(closePos[0], widePos[0], e), lerpN(closePos[1], widePos[1], e), lerpN(closePos[2], widePos[2], e)];
+      target = [lerpN(ax, wideTar[0], e), lerpN(head, wideTar[1], e), lerpN(az, wideTar[2], e)];
+      fov = lerpN(c.fovIn || 38, c.fov || 54, e);
       break;
     }
     case 'medium':

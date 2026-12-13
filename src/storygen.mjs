@@ -272,7 +272,7 @@ function groundStory(rng, pick, { heroName, keeperName }) {
           },
           {
             line: pick([`The ball stopped. He did not.`, `Then ${keeperName} hit the ground.`]),
-            cam: closeUp('keeper', { fov: 34 }),
+            cam: { type: 'crashzoom', a: 'keeper', fov: 36 },
             cast: { keeper: { at: [-1.2, -2.6], yaw: 0, face: 'shock', anim: 'cower' } },
             props: { ball: { show: true } },
           },
@@ -420,7 +420,7 @@ function loudStory(rng, pick, { heroName, keeperName }) {
       },
       {
         line: 'Now the quietest person is right.',
-        cam: gate,
+        cam: { ...gate, type: 'pullback', a: 'hero' },
         cast: {
           hero: { ...hero, at: TAG_SPOT, face: 'grin' },
           crowd1: { at: [-2.6, 0.4], yaw: 0, face: 'smile' },
