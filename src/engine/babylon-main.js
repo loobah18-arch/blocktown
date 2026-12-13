@@ -709,7 +709,7 @@ window.studio = {
     const snap = {};
     for (const [name, a] of Object.entries(S.actors)) snap[name] = a;
     const cam = computeCam(shot.cam, snap, shotK(shot, t), t);
-    if (t < 1.2) console.warn('CAMDBG', JSON.stringify({ type: shot.cam?.type, a: shot.cam?.a, pos: [cam.pos.x, cam.pos.y, cam.pos.z], tar: [cam.target.x, cam.target.y, cam.target.z], keeper: [S.actors.keeper?.x, S.actors.keeper?.z, S.actors.keeper?.yaw] }));
+    S.camDebug = `${shot.cam?.type} a=${shot.cam?.a} pos=${cam.pos.x.toFixed(2)},${cam.pos.y.toFixed(2)},${cam.pos.z.toFixed(2)} tar=${cam.target.x.toFixed(2)},${cam.target.y.toFixed(2)},${cam.target.z.toFixed(2)} keeper=${S.actors.keeper?.x?.toFixed(2)},${S.actors.keeper?.z?.toFixed(2)} yaw=${S.actors.keeper?.yaw?.toFixed(2)}`;
     S.camera.position.copyFrom(cam.pos);
     S.camera.setTarget(cam.target);
     S.camera.fov = cam.fovDeg * Math.PI / 180;
@@ -726,6 +726,11 @@ window.studio = {
     S.compCtx.clearRect(0, 0, S.W, S.H);
     S.compCtx.drawImage(S.canvas, 0, 0, S.W, S.H);
     S.compCtx.drawImage(S.capCanvas, 0, 0);
+    if (t < 1.2 && S.camDebug) {
+      S.compCtx.fillStyle = '#ff0044';
+      S.compCtx.font = '28px monospace';
+      S.compCtx.fillText(S.camDebug, 20, 40);
+    }
     return S.compCanvas.toDataURL('image/png');
   },
 };
