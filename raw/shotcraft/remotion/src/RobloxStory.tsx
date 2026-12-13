@@ -146,10 +146,10 @@ export const RobloxStory: React.FC = () => {
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 520, background: '#79b457' }} />
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 430, height: 90, background: '#d9d2c3' }} />
         {/* houses silhouette */}
-        <div style={{ position: 'absolute', left: 60, top: 520, width: 340, height: 300, background: '#ffccb3' }} />
-        <div style={{ position: 'absolute', left: 40, top: 420, width: 380, height: 120, background: '#3a6280', transform: 'rotate(0deg)', clipPath: 'polygon(0 100%, 50% 0, 100% 100%)' }} />
-        <div style={{ position: 'absolute', right: 60, top: 560, width: 320, height: 260, background: '#d6c9f0' }} />
-        <div style={{ position: 'absolute', right: 40, top: 460, width: 360, height: 120, background: '#6d5280', clipPath: 'polygon(0 100%, 50% 0, 100% 100%)' }} />
+        <div style={{ position: 'absolute', left: 60, top: 1100, width: 340, height: 300, background: '#ffccb3' }} />
+        <div style={{ position: 'absolute', left: 40, top: 1000, width: 380, height: 120, background: '#3a6280', clipPath: 'polygon(0 100%, 50% 0, 100% 100%)' }} />
+        <div style={{ position: 'absolute', right: 60, top: 1140, width: 320, height: 260, background: '#d6c9f0' }} />
+        <div style={{ position: 'absolute', right: 40, top: 1040, width: 360, height: 120, background: '#6d5280', clipPath: 'polygon(0 100%, 50% 0, 100% 100%)' }} />
         {/* keeper */}
         <div style={{ position: 'absolute', left: 130, bottom: 430 }}>
           <Keeper face={keeperFace} point={segIdx === 1} scale={1.15} />
