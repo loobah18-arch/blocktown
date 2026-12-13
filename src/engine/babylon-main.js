@@ -316,14 +316,17 @@ function buildTown(scene, seed) {
     g.position.set(x, 0, z);
     g.rotation.y = rotY;
     shadowed(box(scene, 'hb' + hn, w, h, d, bodyColor, 0, h / 2, 0, g));
-    const prism = BABYLON.MeshBuilder.CreatePolygon('roof' + hn, {
-      shape: [new BABYLON.Vector3(-w * 0.57, 0, 0), new BABYLON.Vector3(w * 0.57, 0, 0), new BABYLON.Vector3(0, h * 0.5, 0)],
-      depth: d * 1.14,
-    }, scene);
-    prism.material = stdMat(scene, 'rf' + hn, roofColor);
-    prism.position.set(0, h, -d * 0.57);
-    prism.parent = g;
-    shadowed(prism);
+    // pitched roof from two slanted slabs (avoids the earcut-dependent polygon builder)
+    const slabLen = Math.hypot(w * 0.57, h * 0.5);
+    const ang = Math.atan2(h * 0.5, w * 0.57);
+    for (const side of [-1, 1]) {
+      const slab = BABYLON.MeshBuilder.CreateBox('roof' + hn + side, { width: slabLen, height: 0.18, depth: d * 1.14 }, scene);
+      slab.material = stdMat(scene, 'rf' + hn + side, roofColor);
+      slab.position.set(side * w * 0.285, h + h * 0.25, 0);
+      slab.rotation.z = -side * ang;
+      slab.parent = g;
+      shadowed(slab);
+    }
     box(scene, 'door' + hn, w * 0.19, h * 0.44, 0.12, '#6b4a33', 0, h * 0.22, d / 2 + 0.04, g);
     for (const sx of [-1, 1]) box(scene, 'win' + hn + sx, w * 0.24, h * 0.26, 0.06, '#7fc6e8', sx * w * 0.3, h * 0.66, d / 2 + 0.03, g);
   }
