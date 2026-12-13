@@ -714,11 +714,9 @@ window.studio = {
     for (const [name, a] of Object.entries(S.actors)) snap[name] = a;
     const cam = computeCam(shot.cam, snap, shotK(shot, t), t);
     const _k = S.actors.keeper;
-    const _hv = new BABYLON.Vector3();
-    _k?.headPivot?.getWorldPosition(_hv);
-    const _tv = new BABYLON.Vector3();
-    _k?.torso?.getWorldPosition(_tv);
-    S.camDebug = `Khead=${_hv.x.toFixed(1)},${_hv.y.toFixed(1)},${_hv.z.toFixed(1)} Ktorso=${_tv.x.toFixed(1)},${_tv.y.toFixed(1)},${_tv.z.toFixed(1)} Ken=${_k?.root?.isEnabled()}`;
+    const _hm = _k?.headPivot?.getWorldMatrix()?.elements;
+    const _tm = _k?.torso?.getWorldMatrix()?.elements;
+    S.camDebug = `Khead=${_hm ? _hm[12].toFixed(1) + ',' + _hm[13].toFixed(1) + ',' + _hm[14].toFixed(1) : '?'} Ktorso=${_tm ? _tm[12].toFixed(1) + ',' + _tm[13].toFixed(1) + ',' + _tm[14].toFixed(1) : '?'}`;
     S.camera.position.copyFrom(cam.pos);
     S.camera.setTarget(cam.target);
     S.camera.fov = cam.fovDeg * Math.PI / 180;
