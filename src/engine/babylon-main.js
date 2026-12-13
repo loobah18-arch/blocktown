@@ -127,6 +127,7 @@ function buildActor(scene, def, idx) {
     legs.push(piv);
   }
   const torso = part(body, 'torso' + idx, 0.92, 0.95, 0.44, shirtMat, 0, 1.275, 0);
+  if (def.hairStyle === 'tophat') { torso.material = stdMat(scene, 'keeperDiag' + idx, '#ff0000', { emissive: '#ff0000' }); }
   if (def.jacket) for (const side of [-1, 1]) part(body, 'jacket' + idx + side, 0.2, 0.9, 0.47, stdMat(scene, 'jm' + idx + side, def.jacket), side * 0.36, 1.29, 0);
   if (def.undershirt) part(body, 'under' + idx, 0.3, 0.6, 0.02, stdMat(scene, 'us' + idx, def.undershirt), 0, 1.3, 0.23);
   const arms = [];
@@ -352,7 +353,7 @@ function buildTown(scene, seed) {
     box(scene, 'pillar' + sx, 0.8, 5.4, 0.8, '#f2e8d2', sx * 4.1, 2.7, 0, arch);
     box(scene, 'pillarTop' + sx, 1.05, 0.32, 1.05, '#d8c8a8', sx * 4.1, 5.25, 0, arch);
   }
-  box(scene, 'board', 7.6, 1.9, 0.36, '#f7efdc', 0, 4.1, 0, arch);
+  const boardMesh = box(scene, 'board', 7.6, 1.9, 0.36, '#f7efdc', 0, 4.1, 0, arch);
   const signTex = dynTex(scene, 'sign', 1024, 232, (ctx, w, h) => {
     ctx.fillStyle = '#f7efdc'; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#2a2118'; ctx.font = '118px Anton, Impact, sans-serif';
@@ -363,11 +364,7 @@ function buildTown(scene, seed) {
   signMat.diffuseTexture = signTex;
   signMat.backFaceCulling = false;
   signMat.disableLighting = true;
-  const sign = BABYLON.MeshBuilder.CreatePlane('signPlane', { width: 7.6, height: 1.9 }, scene);
-  sign.material = signMat;
-  sign.position.set(0, 4.1, 0.19);
-  sign.rotation.y = Math.PI;
-  sign.parent = arch;
+  boardMesh.material = signMat;
 
   function tree(x, z, s = 1) {
     const g = new BABYLON.TransformNode('tree', scene);
@@ -714,8 +711,8 @@ window.studio = {
     for (const [name, a] of Object.entries(S.actors)) snap[name] = a;
     const cam = computeCam(shot.cam, snap, shotK(shot, t), t);
     const _k = S.actors.keeper;
-    const _hm = _k?.headPivot?.getWorldMatrix()?.elements;
-    const _tm = _k?.torso?.getWorldMatrix()?.elements;
+    const _hm = _k?.headPivot?.computeWorldMatrix(true)?.elements;
+    const _tm = _k?.torso?.computeWorldMatrix(true)?.elements;
     S.camDebug = `Khead=${_hm ? _hm[12].toFixed(1) + ',' + _hm[13].toFixed(1) + ',' + _hm[14].toFixed(1) : '?'} Ktorso=${_tm ? _tm[12].toFixed(1) + ',' + _tm[13].toFixed(1) + ',' + _tm[14].toFixed(1) : '?'}`;
     S.camera.position.copyFrom(cam.pos);
     S.camera.setTarget(cam.target);
