@@ -23,7 +23,10 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq blender ffmpeg
 
       - name: Render prototype frames (Eevee, 72 frames at 12fps)
-        run: blender -b --factory-startup -noaudio --python proto-blender/render.py -- "$PWD/proto-blender/out" 2>&1 | tail -8
+        run: |
+          blender -b --factory-startup -noaudio --python proto-blender/render.py -- "$PWD/proto-blender/out" > blender.log 2>&1 || true
+          tail -40 blender.log
+          ls proto-blender/out 2>/dev/null | wc -l
 
       - name: Encode mp4
         run: |
