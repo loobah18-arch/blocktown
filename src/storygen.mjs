@@ -930,7 +930,7 @@ function giantsStory(rng, pick, { heroName, keeperName }) {
         cam: { type: 'wide', at: [0.5, 2.6, 10.6], target: [0, 1.8, -0.5], fov: 54, shake: true },
         cast: {
           baby: { at: [-0.5, -0.5], yaw: 0, anim: 'laugh', face: 'grin' },
-          keeper: { from: [-1.5, -1.6], at: [1.6, 0.4], yaw: 0, anim: 'collapse', face: 'shock' },
+          keeper: { at: [1.6, 0.4], yaw: 0, anim: 'collapse', face: 'shock' },
         },
         props: { cage: { at: [1.6, 0, 0.4], show: true } },
       },

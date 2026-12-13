@@ -270,73 +270,79 @@ function buildDirectorPrompt(seed, topic) {
   ];
   const hint = topic ? `Requested topic: "${topic}".` : `Seed inspiration (invent something totally fresh and punchy, not copying): ${vibeHints[Math.abs(seed) % vibeHints.length]}.`;
 
-  return `You direct viral 3D blocky YouTube Shorts in the "In This Town..." style (35 to 45 seconds total).
+  return `Direct a 35-45s 3D blocky YouTube Short ("In This Town..." style).
 ${hint}
 
-Return ONLY valid JSON (no markdown fences) matching this exact schema:
+Return ONLY compact JSON (no markdown, omit default 0/1/false fields so JSON stays under 2000 chars):
 {
-  "title": "Short catchy title (3-6 words)",
+  "title": "3-5 word title",
   "env": { "theme": "plaza|market|festival|dusk|tower|shacks", "lighting": "morning|noon|afternoon|dusk|night|space|redalert", "groundMode": "paving|lava|water|gold|void" },
   "cast": {
     "keeper": { "skin": "#hex", "shirt": "#hex", "pants": "#hex", "hair": "#hex", "hairStyle": "tophat|crown|spiky|bob|bun|curly|mohawk|hood|baby_curl|headband", "face": "smug|angry|smile|grin|shock|flat", "height": 1.1, "accessory": "monocle|glasses|cape|backpack" },
-    "crowd1": { ... }
+    "crowd1": { "skin": "#hex", "shirt": "#hex", "pants": "#hex", "hair": "#hex", "hairStyle": "spiky|bob|cap|bun|curly", "face": "shock|smile", "height": 1.0 }
   },
   "models": [
     {
-      "name": "custom_prop_name",
+      "name": "custom_prop",
       "parts": [
-        { "type": "box|cylinder|sphere|cone|sign", "size": [w,h,d], "at": [x,y,z], "color": "#hex", "glow": false, "label": "optional sign text" }
+        { "type": "box|cylinder|sphere|cone|sign", "size": [w,h,d], "at": [x,y,z], "color": "#hex", "label": "optional sign text" }
       ]
     }
   ],
   "shots": [
     {
-      "line": "In this town, ... (<= 11 words, crisp one-breath hook!)",
-      "cam": { "type": "wide|medium|close|low|orbit|two|crashzoom|pullback", "a": "hero|keeper|...", "b": "optional for two", "at": [0.8,4.2,9.6], "target": [0,2,-2], "fov": 44, "shake": false },
-      "env": { "groundMode": "optional mid-story swap", "lighting": "optional mid-story swap" },
+      "line": "In this town, ... (4-10 words)",
+      "cam": { "type": "wide|medium|close|low|orbit|two|crashzoom|pullback", "a": "hero|keeper|...", "b": "only for two" },
+      "env": { "groundMode": "optional mid-story change", "lighting": "optional change" },
       "cast": {
-        "hero": { "at": [x,z], "from": [optional walk start x,z], "yaw": 0, "y0": 0, "yFrom": 0, "scale": 1, "scaleFrom": 1, "anim": "idle|walk|run|jump|point|shrug|cheer|cower|wave|laugh|cry|eat|climb|float|sit|collapse|clap|sneak", "face": "smile|grin|angry|shock|flat|smug" }
+        "hero": { "at": [x,z], "anim": "idle|walk|run|jump|point|shrug|cheer|cower|wave|laugh|cry|eat|climb|float|sit|collapse|clap|sneak", "face": "grin" }
       },
       "props": {
-        "custom_prop_name_or_builtin": { "at": [x,y,z], "from": [x,y,z], "fall": false, "spin": 0, "scale": 1, "scaleFrom": 1, "show": true }
+        "custom_prop_or_builtin": { "at": [x,y,z], "from": [x,y,z], "fall": true }
       }
     }
   ]
 }
 
 Rules:
-- "hero" (Neo) is always defined automatically; you control his position/motion in shots. Add 2-4 custom characters in "cast" (you can make a giant height 2.5 or tiny height 0.55!).
-- Builtin props available: ${BUILTIN_PROPS.join(', ')}. Plus invent 1-2 custom blocky 3D models in "models" tailored to this story!
-- Write 10 to 13 snappy shots. Shot 1 MUST start with "In this town, ...". Plant one clear detail early, let the first attempt fail, then land a clever twist & funny ending line.
-- Every line MUST be 4 to 11 words. Never repeat the exact same camera angle two shots in a row.
-- Stage coordinates stay within x:[-6,6], z:[-4,5], y:[0,8]. Characters facing camera use yaw: 0.`;
+- "hero" (Neo) exists automatically; add 2-3 characters in "cast" (heights 0.5-2.8).
+- Builtin props: ${BUILTIN_PROPS.join(', ')}. Also invent 1 custom blocky model in "models" (2-4 parts) for this story!
+- Write 9 to 11 crisp shots. Shot 1 MUST start with "In this town, ...". Plant one detail early, let first try fail, then land a twist.
+- Keep every line 4-10 words with NO double quotes inside dialogue. Never repeat the same camera angle twice in a row.
+- Only include non-default fields in shots (add from/y0/scale/shake only when moving/climbing/falling). Keep coordinates in x:[-6,6], z:[-4,5], y:[0,8].`;
 }
 
 function extractJson(text) {
-  const cleaned = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+  const cleaned = String(text || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
   const start = cleaned.indexOf('{');
   const end = cleaned.lastIndexOf('}');
   if (start === -1 || end <= start) throw new Error('No JSON object in AI output');
-  return JSON.parse(cleaned.slice(start, end + 1));
+  const slice = cleaned.slice(start, end + 1).replace(/,\s*([}\]])/g, '$1');
+  return JSON.parse(slice);
 }
 
-async function callOpenAICompat(url, key, model, prompt) {
+async function callOpenAICompat(url, key, model, prompt, useJsonFormat = true) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (key) headers.Authorization = `Bearer ${key}`;
+  const body = {
+    model,
+    messages: [
+      { role: 'system', content: 'You output compact strict JSON only for a 3D blocky Shorts renderer.' },
+      { role: 'user', content: prompt },
+    ],
+    temperature: 0.85,
+    max_tokens: 4096,
+  };
+  if (useJsonFormat) body.response_format = { type: 'json_object' };
   const res = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${key}`,
-    },
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: 'system', content: 'You output strict JSON story scripts for a 3D blocky Shorts renderer.' },
-        { role: 'user', content: prompt },
-      ],
-      temperature: 0.9,
-      max_tokens: 3200,
-    }),
-    signal: AbortSignal.timeout(45000),
+    headers,
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(55000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
   const data = await res.json();
@@ -373,12 +379,10 @@ export async function generateStoryAsync({ seed = 7, topic = '', mode = 'auto' }
       () => callOpenAICompat('https://api.groq.com/openai/v1/chat/completions', process.env.GROQ_API_KEY, 'llama-3.3-70b-versatile', prompt),
     ]);
   }
-  if (process.env.GITHUB_TOKEN) {
-    attempts.push([
-      'github-models',
-      () => callOpenAICompat('https://models.github.ai/inference/chat/completions', process.env.GITHUB_TOKEN, process.env.GITHUB_AI_MODEL || 'openai/gpt-4o-mini', prompt),
-    ]);
-  }
+  attempts.push([
+    'pollinations',
+    () => callOpenAICompat('https://text.pollinations.ai/openai', null, 'openai', prompt, true),
+  ]);
 
   for (const [provider, run] of attempts) {
     try {

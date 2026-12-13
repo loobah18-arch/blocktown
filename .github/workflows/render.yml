@@ -18,7 +18,7 @@ on:
         default: ''
         type: string
       ai:
-        description: Story brain (auto = free GitHub AI + fallback, builtin = offline templates)
+        description: Story brain (auto = free AI + fallback, builtin = offline templates)
         default: auto
         type: string
       preview:
