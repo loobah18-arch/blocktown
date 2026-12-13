@@ -1,0 +1,55 @@
+name: proto-godot
+
+# PROTOTYPE (proto/godot branch only): renders the same opening beats in Godot
+# via Movie Maker offline capture (fixed-fps PNG sequence), then encodes mp4.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch to render (shim on the default branch dispatches branch workflows)
+        default: proto/godot
+        type: string
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install virtual display + Mesa (headless capture needs a real renderer)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0 libfontconfig1 ffmpeg unzip
+
+      - name: Download Godot 4.3
+        run: |
+          curl -fsSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot-bin
+          chmod +x /tmp/godot-bin/Godot_v4.3-stable_linux.x86_64
+          echo "/tmp/godot-bin" >> "$GITHUB_PATH"
+          ln -s /tmp/godot-bin/Godot_v4.3-stable_linux.x86_64 /tmp/godot-bin/godot
+
+      - name: Import project assets
+        run: xvfb-run -a godot --headless --path proto-godot --import 2>&1 | tail -5
+
+      - name: Render 6s prototype (Movie Maker, PNG sequence at 12fps)
+        run: |
+          mkdir -p proto-godot/out/frames
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --path proto-godot --rendering-method gl_compatibility --write-movie "$PWD/proto-godot/out/frames/f.png" --fixed-fps 12 --quit-after 72 --resolution 540x960 2>&1 | tail -6
+          ls proto-godot/out/frames | head -3
+          ls proto-godot/out/frames | wc -l
+
+      - name: Encode mp4
+        run: ffmpeg -y -v error -framerate 12 -i proto-godot/out/frames/f%08d.png -c:v libx264 -pix_fmt yuv420p -crf 18 proto-godot-preview.mp4 && ls -lh proto-godot-preview.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proto-godot
+          path: |
+            proto-godot-preview.mp4
+            proto-godot/out/frames/f00000006.png
+            proto-godot/out/frames/f00000036.png
+            proto-godot/out/frames/f00000066.png
+          if-no-files-found: warn
+          retention-days: 7
