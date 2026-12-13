@@ -110,23 +110,22 @@ func _build_captions() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	caption_label = RichTextLabel.new()
-	caption_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	caption_label.offset_top = -150
-	caption_label.offset_bottom = -30
+	caption_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	caption_label.offset_left = -260
+	caption_label.offset_right = 260
+	caption_label.offset_top = -140
+	caption_label.offset_bottom = -40
 	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	caption_label.fit_content = true
+	caption_label.fit_content = false
 	caption_label.scroll_active = false
 	caption_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caption_label.add_theme_constant_override("line_separation", 4)
 	caption_label.bbcode_enabled = true
 	caption_label.normal_font = font
-	caption_label.normal_font_size = 44
+	caption_label.normal_font_size = 40
 	caption_label.add_theme_constant_override("outline_size", 12)
 	caption_label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.03))
-	caption_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.4))
-	caption_label.add_theme_constant_override("shadow_offset_x", 2)
-	caption_label.add_theme_constant_override("shadow_offset_y", 3)
+	caption_label.add_theme_color_override("default_color", Color.WHITE)
 	layer.add_child(caption_label)
 
 
@@ -314,15 +313,15 @@ func _process(delta: float) -> void:
 	var sh := _current_shot(t)
 	# camera per shot (hard cuts, same framing rules as the other engines)
 	if sh["speaker"] == "keeper" and t < 2.4:
-		cam.position = Vector3(-1.5, 2.35, 0.35)
-		cam.look_at(Vector3(-1.5, 2.15, -1.6), Vector3.UP)
+		cam.position = Vector3(-1.5, 2.55, 0.9)
+		cam.look_at(Vector3(-1.5, 2.25, -1.6), Vector3.UP)
 		cam.fov = 36.0
 	elif sh["speaker"] == "keeper":
 		cam.position = Vector3(0.8, 4.2, 9.2)
 		cam.look_at(Vector3(0, 2.1, -7.5), Vector3.UP)
 		cam.fov = 54.0
 	else:
-		cam.position = Vector3(1.2, 2.1, 5.4)
+		cam.position = Vector3(1.2, 2.3, 5.8)
 		cam.look_at(Vector3(1.2, 2.05, 3.0), Vector3.UP)
 		cam.fov = 38.0
 	# keeper points during the wide; blink + mouth talk cycles
