@@ -26,7 +26,7 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') console.log('page:', m.text()); });
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle0', timeout: 120000 });
   await new Promise((r) => setTimeout(r, 800));
-  const end = Date.now() + 6000;
+  const end = Date.now() + 14000;
   let n = 0;
   while (Date.now() < end) {
     await page.screenshot({ path: path.join(framesDir, `f_${String(n).padStart(4, '0')}.png`) });
