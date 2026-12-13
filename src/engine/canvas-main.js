@@ -41,8 +41,8 @@ function makeProjector(camPos, camTarget, fovDeg, W, H) {
   fx /= fl; fy /= fl; fz /= fl;
   // right = normalize(cross(forward, worldUp)) = (-fz, 0, fx)
   let rx = -fz;
-  const ry = fz * 0 - fx * 0;
-  const rz = fx * 1 - fy * 0;
+  let ry = fz * 0 - fx * 0;
+  let rz = fx * 1 - fy * 0;
   const rl = Math.hypot(rx, ry, rz) || 1;
   rx /= rl; ry /= rl; rz /= rl;
   if (rl < 1e-6) { rx = 1; ry = 0; rz = 0; }
