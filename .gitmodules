@@ -1,0 +1,3 @@
+[submodule "vendor/react-three-rapier"]
+	path = vendor/react-three-rapier
+	url = https://github.com/pmndrs/react-three-rapier

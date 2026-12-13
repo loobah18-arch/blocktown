@@ -1,0 +1,46 @@
+name: raw-rapier
+
+# RAW upstream run: a minimal react-three-rapier falling-boxes app, captured headless untuned.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch to render (shim on the default branch dispatches branch workflows)
+        default: tools/rapier
+        type: string
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          submodules: recursive
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install + build app
+        working-directory: raw/rapier-app
+        run: |
+          npm install --no-audit --no-fund 2>&1 | tail -3
+          npm run build 2>&1 | tail -5
+
+      - name: Capture falling boxes (puppeteer screenshots, ~6s realtime)
+        working-directory: raw/rapier-app
+        run: node capture.mjs 2>&1 | tail -5; ls raw-out/frames | wc -l
+
+      - name: Encode mp4
+        run: |
+          ffmpeg -y -v error -framerate 10 -i raw/rapier-app/raw-out/frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 19 raw-rapier.mp4
+          ls -lh raw-rapier.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-rapier
+          path: raw-rapier.mp4
+          if-no-files-found: warn
+          retention-days: 7
