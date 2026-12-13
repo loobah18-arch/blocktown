@@ -155,6 +155,7 @@ function buildActor(scene, def, idx) {
   faceMat.diffuseTexture = faces[def.face || 'smile'];
   faceMat.useAlphaFromDiffuseTexture = true;
   faceMat.disableLighting = true;
+  faceMat.backFaceCulling = false;
   faceMat.specularColor = BABYLON.Color3.Black();
   const faceMesh = BABYLON.MeshBuilder.CreatePlane('face' + idx, { width: 0.64, height: 0.64 }, scene);
   faceMesh.material = faceMat;
@@ -323,7 +324,7 @@ function buildTown(scene, seed) {
       const slab = BABYLON.MeshBuilder.CreateBox('roof' + hn + side, { width: slabLen, height: 0.18, depth: d * 1.14 }, scene);
       slab.material = stdMat(scene, 'rf' + hn + side, roofColor);
       slab.position.set(side * w * 0.285, h + h * 0.25, 0);
-      slab.rotation.z = -side * ang;
+      slab.rotation.z = side * ang;
       slab.parent = g;
       shadowed(slab);
     }
@@ -359,6 +360,8 @@ function buildTown(scene, seed) {
   });
   const signMat = stdMat(scene, 'signMat', '#ffffff');
   signMat.diffuseTexture = signTex;
+  signMat.backFaceCulling = false;
+  signMat.disableLighting = true;
   const sign = BABYLON.MeshBuilder.CreatePlane('signPlane', { width: 7.6, height: 1.9 }, scene);
   sign.material = signMat;
   sign.position.set(0, 4.1, 0.19);
@@ -654,7 +657,7 @@ window.studio = {
     S.camera = camera;
     const sun = new BABYLON.DirectionalLight('sun', new BABYLON.Vector3(-0.45, -0.8, -0.35), scene);
     sun.position.set(14, 22, 11);
-    sun.intensity = 1.35;
+    sun.intensity = 0.85;
     S.sun = sun;
     const shadowGen = new BABYLON.ShadowGenerator(1024, sun);
     shadowGen.useBlurExponentialShadowMap = true;
@@ -662,7 +665,7 @@ window.studio = {
     shadowGen.setDarkness(0.35);
     S.shadowGen = shadowGen;
     const hemi = new BABYLON.HemisphericLight('hemi', new BABYLON.Vector3(0, 1, 0), scene);
-    hemi.intensity = 0.85;
+    hemi.intensity = 0.45;
     hemi.groundColor = BABYLON.Color3.FromHexString('#cdbf9b');
     hemi.diffuseColor = BABYLON.Color3.FromHexString('#cdeaff');
 
@@ -706,6 +709,7 @@ window.studio = {
     const snap = {};
     for (const [name, a] of Object.entries(S.actors)) snap[name] = a;
     const cam = computeCam(shot.cam, snap, shotK(shot, t), t);
+    if (t < 1.2) console.warn('CAMDBG', JSON.stringify({ type: shot.cam?.type, a: shot.cam?.a, pos: [cam.pos.x, cam.pos.y, cam.pos.z], tar: [cam.target.x, cam.target.y, cam.target.z], keeper: [S.actors.keeper?.x, S.actors.keeper?.z, S.actors.keeper?.yaw] }));
     S.camera.position.copyFrom(cam.pos);
     S.camera.setTarget(cam.target);
     S.camera.fov = cam.fovDeg * Math.PI / 180;
