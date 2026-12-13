@@ -31,15 +31,15 @@ jobs:
           npm install --no-audit --no-fund 2>&1 | tail -2
           npx playwright-core install --with-deps chromium-headless-shell 2>&1 | tail -3
 
+      - name: Install ffmpeg (video.mjs pipes frames through it)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Render the brick film (core/render/video.mjs, 12fps, 854x480)
         working-directory: vendor/lemo-opuscar
         run: |
           mkdir -p "$PWD/raw-out"
           node core/render/video.mjs "$GITHUB_WORKSPACE/raw/opuscar/film" --fps 12 --workers 2 --size 854x480 --out "$PWD/raw-out/opuscar-silent.mp4" 2>&1 | tail -6
           ls -lh "$PWD/raw-out"
-
-      - name: Install ffmpeg (final mux)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
       - name: Generate story voice + mux (loudnorm -14, their mix target)
         run: |
