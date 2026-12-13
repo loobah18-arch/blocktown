@@ -32,7 +32,8 @@ sf.write(src, audio, SR)
 import librosa  # noqa: E402
 
 y, sr = librosa.load(src, sr=SR)
-tempo, beats = librosa.beat.beat_track(y=y, sr=sr, units="time")
+tempo_arr, beats = librosa.beat.beat_track(y=y, sr=sr, units="time")
+tempo = float(np.asarray(tempo_arr).ravel()[0])
 beat_times = librosa.frames_to_time(beats, sr=sr)
 chroma = librosa.feature.chroma_cqt(y=y, sr=sr)
 rms = librosa.feature.rms(y=y)[0]
@@ -45,7 +46,7 @@ times = librosa.times_like(rms, sr=sr, hop_length=512)
 fig, axes = plt.subplots(3, 1, figsize=(12, 9))
 librosa.display.waveshow(y, sr=sr, ax=axes[0])
 axes[0].vlines(beat_times, -1, 1, color="red", alpha=0.5, label="beats")
-axes[0].set_title(f"Waveform + beat_track (tempo={float(tempo):.1f} BPM)")
+axes[0].set_title(f"Waveform + beat_track (tempo={tempo:.1f} BPM)")
 axes[0].legend()
 img = axes[1].imshow(chroma, aspect="auto", origin="lower", cmap="magma",
                      extent=[0, librosa.get_duration(y=y, sr=sr), 0, 12], interpolation="nearest")
@@ -65,7 +66,7 @@ report = "\n".join([
     f"source:       melody.wav (synthesised, 16 eighth-notes at 120 BPM intended)",
     f"sample_rate:  {sr}",
     f"duration_s:   {librosa.get_duration(y=y, sr=sr):.2f}",
-    f"tempo_bpm:    {float(tempo):.1f} (librosa.beat.beat_track)",
+    f"tempo_bpm:    {tempo:.1f} (librosa.beat.beat_track)",
     f"beat_count:   {len(beat_times)}",
     f"beats_s:      {[round(float(b), 2) for b in beat_times]}",
     f"dominant_pc:  {dominant}",
