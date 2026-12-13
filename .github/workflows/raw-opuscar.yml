@@ -31,11 +31,15 @@ jobs:
           npm install --no-audit --no-fund 2>&1 | tail -2
           npx playwright-core install --with-deps chromium-headless-shell 2>&1 | tail -3
 
+      - name: Fetch the demo's HDRI (its own fetch tool; the page needs it)
+        working-directory: vendor/lemo-opuscar
+        run: sh tools/fetch.sh hdri 2>&1 | tail -3; ls core/assets/polyhaven/ 2>/dev/null
+
       - name: Render raw stills from the Brick Toy demo (its own still.mjs)
         working-directory: vendor/lemo-opuscar
         run: |
           mkdir -p "$PWD/raw-out"
-          node core/render/still.mjs styles/brick-toy/demo 3 12 30 45.84 --size 1280x720 --out "$PWD/raw-out" 2>&1 | tail -8
+          node core/render/still.mjs styles/brick-toy/demo 3 12 30 45.84 --size 1280x720 --out "$PWD/raw-out"
           ls -lh "$PWD/raw-out"
 
       - uses: actions/upload-artifact@v4
