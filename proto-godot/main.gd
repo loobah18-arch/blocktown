@@ -111,8 +111,8 @@ func _build_captions() -> void:
 	# (CanvasLayer labels did not appear in Movie Maker captures.)
 	caption_label = Label3D.new()
 	caption_label.font = font
-	caption_label.font_size = 72
-	caption_label.pixel_size = 0.005
+	caption_label.font_size = 64
+	caption_label.pixel_size = 0.0018
 	caption_label.no_depth_test = true
 	caption_label.modulate = Color.WHITE
 	caption_label.outline_size = 18
@@ -120,7 +120,7 @@ func _build_captions() -> void:
 	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	caption_label.width = 900
-	caption_label.position = Vector3(0, -0.5, -3.2)
+	caption_label.position = Vector3(0, -0.68, -3.2)
 	cam.add_child(caption_label)
 
 
