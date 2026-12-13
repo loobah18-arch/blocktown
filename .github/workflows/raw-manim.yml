@@ -24,7 +24,7 @@ jobs:
           python-version: "3.11"
 
       - name: System libs (ffmpeg + pango/cairo for Text)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libpango-1.0-0 libpangoft2-1.0-0 libcairo2
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libpango1.0-dev libglib2.0-dev pkg-config libcairo2-dev
 
       - name: Install Manim CE
         run: pip install -q "manim>=0.19" 2>&1 | tail -2; python -m manim --version
