@@ -43,7 +43,7 @@ dominant = pitch_names[int(np.argmax(chroma.mean(axis=1)))]
 
 times = librosa.times_like(rms, sr=sr, hop_length=512)
 fig, axes = plt.subplots(3, 1, figsize=(12, 9))
-axes[0].waveplot(y, sr=sr)
+librosa.display.waveshow(y, sr=sr, ax=axes[0])
 axes[0].vlines(beat_times, -1, 1, color="red", alpha=0.5, label="beats")
 axes[0].set_title(f"Waveform + beat_track (tempo={float(tempo):.1f} BPM)")
 axes[0].legend()
