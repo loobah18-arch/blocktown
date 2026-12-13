@@ -9,7 +9,7 @@ var hero := {}
 var clouds: Array = []
 var birds: Array = []
 var cam: Camera3D
-var caption_label: RichTextLabel
+var caption_label: Label3D
 var font: Font
 
 const SHOTS := [
@@ -107,26 +107,20 @@ func _ready() -> void:
 
 
 func _build_captions() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	caption_label = RichTextLabel.new()
-	caption_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	caption_label.offset_left = -260
-	caption_label.offset_right = 260
-	caption_label.offset_top = -140
-	caption_label.offset_bottom = -40
+	# World-space caption riding on the camera: always in frame, bottom-centre.
+	# (CanvasLayer labels did not appear in Movie Maker captures.)
+	caption_label = Label3D.new()
+	caption_label.font = font
+	caption_label.font_size = 72
+	caption_label.pixel_size = 0.0035
+	caption_label.modulate = Color.WHITE
+	caption_label.outline_size = 18
+	caption_label.outline_modulate = Color(0.05, 0.04, 0.03)
 	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caption_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	caption_label.fit_content = false
-	caption_label.scroll_active = false
-	caption_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caption_label.bbcode_enabled = true
-	caption_label.normal_font = font
-	caption_label.normal_font_size = 40
-	caption_label.add_theme_constant_override("outline_size", 12)
-	caption_label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.03))
-	caption_label.add_theme_color_override("default_color", Color.WHITE)
-	layer.add_child(caption_label)
+	caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caption_label.width = 900
+	caption_label.position = Vector3(0, -0.62, -2.2)
+	cam.add_child(caption_label)
 
 
 func _build_town() -> void:
@@ -313,7 +307,7 @@ func _process(delta: float) -> void:
 	var sh := _current_shot(t)
 	# camera per shot (hard cuts, same framing rules as the other engines)
 	if sh["speaker"] == "keeper" and t < 2.4:
-		cam.position = Vector3(-1.5, 2.55, 0.9)
+		cam.position = Vector3(-1.5, 2.5, 2.7)
 		cam.look_at(Vector3(-1.5, 2.25, -1.6), Vector3.UP)
 		cam.fov = 36.0
 	elif sh["speaker"] == "keeper":
@@ -321,7 +315,7 @@ func _process(delta: float) -> void:
 		cam.look_at(Vector3(0, 2.1, -7.5), Vector3.UP)
 		cam.fov = 54.0
 	else:
-		cam.position = Vector3(1.2, 2.3, 5.8)
+		cam.position = Vector3(1.2, 2.4, 7.2)
 		cam.look_at(Vector3(1.2, 2.05, 3.0), Vector3.UP)
 		cam.fov = 38.0
 	# keeper points during the wide; blink + mouth talk cycles
@@ -333,9 +327,9 @@ func _process(delta: float) -> void:
 			e.scale.y = 0.15 if blink else 1.0
 	var talk_on: bool = str(sh["speaker"]) == "keeper" and t < 4.4
 	keeper["arms"][1].rotation.x = -1.5 if t >= 2.4 else 0.05
-	keeper["mouth"].scale = Vector3(1.0, 3.0, 1.0) if talk_on and int(t * 9.0) % 3 != 0 else Vector3.ONE
+	keeper["mouth"].scale = Vector3(1.0, 2.2, 1.0) if talk_on and int(t * 9.0) % 3 != 0 else Vector3.ONE
 	hero["body"].position.y = sin(t * 1.6) * 0.01
-	hero["mouth"].scale = Vector3(1.0, 3.0, 1.0) if sh["speaker"] == "hero" and int(t * 9.0) % 3 != 0 else Vector3.ONE
+	hero["mouth"].scale = Vector3(1.0, 2.2, 1.0) if sh["speaker"] == "hero" and int(t * 9.0) % 3 != 0 else Vector3.ONE
 	for c in clouds:
 		c.position.x = fmod(c.position.x + delta * 0.4 + 55.0, 110.0) - 55.0
 	for b in birds:
@@ -350,11 +344,8 @@ func _process(delta: float) -> void:
 	var local_t := t - float(sh["t0"])
 	var active := int(local_t / dur * float(words.size()))
 	active = clampi(active, 0, words.size() - 1)
-	var parts := []
-	for i in words.size():
-		var wtxt: String = str(words[i]).to_upper()
-		parts.append("[color=#ffd21f]" + wtxt + "[/color]" if i == active else wtxt)
+	var plain := " ".join(PackedStringArray(words)).to_upper()
 	var key := str(sh["t0"]) + ":" + str(active)
 	if key != last_caption_key:
 		last_caption_key = key
-		caption_label.text = " ".join(PackedStringArray(parts))
+		caption_label.text = plain
