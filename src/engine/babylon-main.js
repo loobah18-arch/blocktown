@@ -680,7 +680,9 @@ window.studio = {
       for (const ch of name) ph = (ph * 31 + ch.charCodeAt(0)) % 997;
       S.actors[name] = { ...av, y0: 0, yaw: 0, x: 0, z: 0, phaseOff: (ph % 100) / 10 };
     }
+    if (BABYLON.Camera.FOVMODE_VERTICAL_FIXED !== undefined) camera.fovMode = BABYLON.Camera.FOVMODE_VERTICAL_FIXED;
     for (const m of scene.meshes) {
+      m.alwaysSelectAsActiveMesh = true;
       m.receiveShadows = true;
       if (m.name && !m.name.startsWith('face') && !m.name.startsWith('sign')) m.castShadow = true;
     }
