@@ -302,10 +302,23 @@ cam_key(1, (-1.5, 0.45, 2.35), (-1.5, -1.6, 2.15), lens=42)
 cam_key(29, (0.8, 9.2, 4.2), (0, -7.5, 2.1), lens=28)
 cam_key(53, (1.2, 5.5, 2.1), (1.2, 3.0, 2.05), lens=40)
 cam_key(72, (1.2, 5.5, 2.1), (1.2, 3.0, 2.05))
-if cam_obj.animation_data and cam_obj.animation_data.action:
-    for fc in cam_obj.animation_data.action.fcurves:
+try:
+    _act = cam_obj.animation_data.action if cam_obj.animation_data else None
+    _fcs = []
+    if _act is not None:
+        if hasattr(_act, "fcurves"):
+            _fcs = list(_act.fcurves)
+        else:  # Blender 4.4+/5 layered actions
+            for _layer in _act.layers:
+                for _strip in _layer.strips:
+                    _bag = getattr(_strip, "channelbag", None)
+                    if _bag is not None:
+                        _fcs.extend(_bag.fcurves)
+    for fc in _fcs:
         for kp in fc.keyframe_points:
             kp.interpolation = "CONSTANT"
+except Exception as _e:
+    print("camera interpolation guard:", _e)
 
 # keeper points during the wide shot (frames 29-45)
 arm = keeper["arms"][1]
