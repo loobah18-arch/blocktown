@@ -49,14 +49,19 @@ function makeProjector(camPos, camTarget, fovDeg, W, H) {
   // up = cross(right, forward)
   const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
   const focal = (H / 2) / Math.tan((fovDeg * Math.PI / 180) / 2);
+  const toCam = (x, y, z) => {
+    const dx = x - camPos[0], dy = y - camPos[1], dz = z - camPos[2];
+    return [dx * rx + dy * ry + dz * rz, dx * ux + dy * uy + dz * uz, dx * fx + dy * fy + dz * fz];
+  };
   return {
-    p(x, y, z) {
-      const dx = x - camPos[0], dy = y - camPos[1], dz = z - camPos[2];
-      const cx = dx * rx + dy * ry + dz * rz;
-      const cy = dx * ux + dy * uy + dz * uz;
-      const cz = dx * fx + dy * fy + dz * fz;
+    toCam,
+    pCam(cx, cy, cz) {
       if (cz <= 0.05) return null;
       return { x: W / 2 + (cx / cz) * focal, y: H / 2 - (cy / cz) * focal, s: focal / cz, z: cz };
+    },
+    p(x, y, z) {
+      const [cx, cy, cz] = toCam(x, y, z);
+      return this.pCam(cx, cy, cz);
     },
   };
 }
@@ -89,6 +94,36 @@ function drawBox(ctx, P, cx, cy, cz, w, h, d, rotY, colors) {
     ctx.fill();
   }
   return depth / 12;
+}
+
+function polyClipped(ctx, P, points3d, col) {
+  let verts = points3d.map((v) => P.toCam(v[0], v[1], v[2]));
+  const clip = (verts, inside, intersect) => {
+    const out = [];
+    for (let i = 0; i < verts.length; i++) {
+      const cur = verts[i], prev = verts[(i + verts.length - 1) % verts.length];
+      const curIn = inside(cur), prevIn = inside(prev);
+      if (curIn) {
+        if (!prevIn) out.push(intersect(prev, cur));
+        out.push(cur);
+      } else if (prevIn) out.push(intersect(prev, cur));
+    }
+    return out;
+  };
+  const at = (a, b) => {
+    const t = (0.6 - a[2]) / (b[2] - a[2] || 1e-9);
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0.6];
+  };
+  verts = clip(verts, (v) => v[2] >= 0.6, at);
+  if (verts.length < 3) return;
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  verts.forEach((v, i) => {
+    const q = P.pCam(v[0], v[1], v[2]);
+    if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y);
+  });
+  ctx.closePath();
+  ctx.fill();
 }
 
 function poly(ctx, P, points2d3d, col) {
@@ -403,9 +438,9 @@ window.studio = {
     }
     // ground + plaza + road
     pushD(-1, () => {
-      poly(ctx, P, [[-150, 0, -150], [150, 0, -150], [150, 0, 150], [-150, 0, 150]], '#79b457');
-      poly(ctx, P, [[-55, 0.02, -18], [55, 0.02, -18], [55, 0.02, 9], [-55, 0.02, 9]], '#4f525b');
-      poly(ctx, P, [[-13, 0.03, -12], [13, 0.03, -12], [13, 0.03, 8], [-13, 0.03, 8]], '#d9d2c3');
+      polyClipped(ctx, P, [[-150, 0, -150], [150, 0, -150], [150, 0, 150], [-150, 0, 150]], '#79b457');
+      polyClipped(ctx, P, [[-55, 0.02, -18], [55, 0.02, -18], [55, 0.02, 9], [-55, 0.02, 9]], '#4f525b');
+      polyClipped(ctx, P, [[-13, 0.03, -12], [13, 0.03, -12], [13, 0.03, 8], [-13, 0.03, 8]], '#d9d2c3');
       ctx.strokeStyle = 'rgba(150,142,124,0.55)';
       ctx.lineWidth = 1.5;
       for (let gx = -12; gx <= 12; gx += 2) {
