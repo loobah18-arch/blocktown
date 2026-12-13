@@ -1,0 +1,37 @@
+name: raw-librosa
+
+# RAW upstream run: stock librosa analysis of a synthesised melody (plots + report).
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch to render (shim on the default branch dispatches branch workflows)
+        default: tools/librosa
+        type: string
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install librosa stack
+        run: pip install -q librosa matplotlib soundfile 2>&1 | tail -2; python -c "import librosa; print('librosa', librosa.__version__)"
+
+      - name: Run raw analysis demo
+        run: python raw/librosa/demo.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-librosa
+          path: raw/librosa/out/
+          if-no-files-found: warn
+          retention-days: 7
