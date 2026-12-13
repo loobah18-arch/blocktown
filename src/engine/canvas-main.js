@@ -437,7 +437,7 @@ window.studio = {
       });
     }
     // ground + plaza + road
-    pushD(-1, () => {
+    const groundFn = () => {
       polyClipped(ctx, P, [[-150, 0, -150], [150, 0, -150], [150, 0, 150], [-150, 0, 150]], '#79b457');
       polyClipped(ctx, P, [[-55, 0.02, -18], [55, 0.02, -18], [55, 0.02, 9], [-55, 0.02, 9]], '#4f525b');
       polyClipped(ctx, P, [[-13, 0.03, -12], [13, 0.03, -12], [13, 0.03, 8], [-13, 0.03, 8]], '#d9d2c3');
@@ -451,7 +451,7 @@ window.studio = {
         const a1 = P.p(-13, 0.04, gz), a2 = P.p(13, 0.04, gz);
         if (a1 && a2) { ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke(); }
       }
-    });
+    };
     // houses (body + prism roof front slopes)
     for (let hi = 0; hi < HOUSES.length; hi++) {
       const [hx, hz, hw, hh, hd, rc, rot] = HOUSES[hi];
@@ -548,6 +548,7 @@ window.studio = {
       });
     }
 
+    groundFn(); // floor first: everything else stands on it
     drawables.sort((a, b) => b[0] - a[0]);
     for (const [, fn] of drawables) fn();
 
