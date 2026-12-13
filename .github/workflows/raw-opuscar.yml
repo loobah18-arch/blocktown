@@ -39,9 +39,9 @@ jobs:
         working-directory: vendor/lemo-opuscar
         run: |
           mkdir -p "$PWD/raw-out"
-          for t in 3 30 45.84; do
+          for t in 3; do
             echo "== still t=$t (640x360: demo frames take 20-30s each on software WebGL)"
-            node core/render/still.mjs styles/brick-toy/demo "$t" --size 640x360 --out "$PWD/raw-out" 2>&1 | tail -3 || echo "still t=$t failed (timeout on software WebGL), continuing"
+            node core/render/still.mjs styles/brick-toy/demo "$t" --size 640x360 --out "$PWD/raw-out" || echo "still t=$t failed, continuing"
           done
           ls -lh "$PWD/raw-out"
 
