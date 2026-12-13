@@ -112,14 +112,15 @@ func _build_captions() -> void:
 	caption_label = Label3D.new()
 	caption_label.font = font
 	caption_label.font_size = 72
-	caption_label.pixel_size = 0.0035
+	caption_label.pixel_size = 0.005
+	caption_label.no_depth_test = true
 	caption_label.modulate = Color.WHITE
 	caption_label.outline_size = 18
 	caption_label.outline_modulate = Color(0.05, 0.04, 0.03)
 	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	caption_label.width = 900
-	caption_label.position = Vector3(0, -0.62, -2.2)
+	caption_label.position = Vector3(0, -0.5, -3.2)
 	cam.add_child(caption_label)
 
 
@@ -307,7 +308,7 @@ func _process(delta: float) -> void:
 	var sh := _current_shot(t)
 	# camera per shot (hard cuts, same framing rules as the other engines)
 	if sh["speaker"] == "keeper" and t < 2.4:
-		cam.position = Vector3(-1.5, 2.5, 2.7)
+		cam.position = Vector3(-1.5, 2.5, 3.9)
 		cam.look_at(Vector3(-1.5, 2.25, -1.6), Vector3.UP)
 		cam.fov = 36.0
 	elif sh["speaker"] == "keeper":
@@ -315,7 +316,7 @@ func _process(delta: float) -> void:
 		cam.look_at(Vector3(0, 2.1, -7.5), Vector3.UP)
 		cam.fov = 54.0
 	else:
-		cam.position = Vector3(1.2, 2.4, 7.2)
+		cam.position = Vector3(1.2, 2.4, 8.6)
 		cam.look_at(Vector3(1.2, 2.05, 3.0), Vector3.UP)
 		cam.fov = 38.0
 	# keeper points during the wide; blink + mouth talk cycles
@@ -327,9 +328,9 @@ func _process(delta: float) -> void:
 			e.scale.y = 0.15 if blink else 1.0
 	var talk_on: bool = str(sh["speaker"]) == "keeper" and t < 4.4
 	keeper["arms"][1].rotation.x = -1.5 if t >= 2.4 else 0.05
-	keeper["mouth"].scale = Vector3(1.0, 2.2, 1.0) if talk_on and int(t * 9.0) % 3 != 0 else Vector3.ONE
+	keeper["mouth"].scale = Vector3(1.0, 1.6, 1.0) if talk_on and int(t * 9.0) % 3 != 0 else Vector3.ONE
 	hero["body"].position.y = sin(t * 1.6) * 0.01
-	hero["mouth"].scale = Vector3(1.0, 2.2, 1.0) if sh["speaker"] == "hero" and int(t * 9.0) % 3 != 0 else Vector3.ONE
+	hero["mouth"].scale = Vector3(1.0, 1.6, 1.0) if sh["speaker"] == "hero" and int(t * 9.0) % 3 != 0 else Vector3.ONE
 	for c in clouds:
 		c.position.x = fmod(c.position.x + delta * 0.4 + 55.0, 110.0) - 55.0
 	for b in birds:
