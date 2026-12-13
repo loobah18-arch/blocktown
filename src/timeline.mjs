@@ -53,9 +53,19 @@ function captionsFor(words) {
 
 // A cut inside a long line needs a different angle, or it looks like a glitch.
 function altCam(cam) {
-  // a hand-framed wide (an establishing shot) can't be pushed in safely:
-  // the subject may sit at the edge. Widen the lens instead, same spot.
-  if (cam.at && cam.target) return { ...cam, fov: Math.min(72, (cam.fov || 50) + 12) };
+  // A hand-framed wide (an establishing shot) cannot be pushed in safely: the
+  // subject may sit at the edge. Step the camera a fifth of the way toward what
+  // it looks at instead, so the second half of the line is a new angle rather
+  // than the same wide twice.
+  if (cam.at && cam.target) {
+    const [ax, ay, az] = cam.at;
+    const [tx, ty, tz] = cam.target;
+    return {
+      ...cam,
+      at: [ax + (tx - ax) * 0.2, ay + (ty - ay) * 0.1, az + (tz - az) * 0.2],
+      fov: Math.min(72, (cam.fov || 50) + 6),
+    };
+  }
   return { ...cam, type: cam.type === 'close' ? 'medium' : 'close' };
 }
 

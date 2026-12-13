@@ -35,7 +35,7 @@ test('invented stories are complete and readable', () => {
   for (let seed = 1; seed <= 12; seed++) {
     const story = generateStory(seed);
     assert.ok(story.title.length > 4);
-    assert.ok(story.shots.length >= 13 && story.shots.length <= 17, `${seed}: ${story.shots.length} shots`);
+    assert.ok(story.shots.length >= 13 && story.shots.length <= 18, `${seed}: ${story.shots.length} shots`);
     // the hook is the rule, said plainly, on the first line
     assert.match(story.shots[0].line, /^In this town,/);
     for (const shot of story.shots) {

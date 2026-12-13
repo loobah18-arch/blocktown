@@ -127,7 +127,7 @@ function groundStory(rng, pick, { heroName, keeperName }) {
     },
     {
       line: pick(['So nobody drops anything. Not once.', 'So the town never drops anything.']),
-      cam: gate,
+      cam: square,
       cast: { keeper: { ...keeper, anim: 'point' } },
     },
     {
@@ -306,7 +306,7 @@ function loudStory(rng, pick, { heroName, keeperName }) {
       },
       {
         line: pick([`So ${keeperName} never stopped shouting.`, `So ${keeperName} shouted all day.`]),
-        cam: gate,
+        cam: square,
         cast: { keeper: { ...keeper, anim: 'point' } },
       },
       {
@@ -358,7 +358,7 @@ function loudStory(rng, pick, { heroName, keeperName }) {
       },
       {
         line: 'I told everyone one sentence.',
-        cam: crowdCam,
+        cam: medium('hero'),
         cast: {
           hero: { at: [0.4, 0.8], yaw: 0, face: 'grin', anim: 'point' },
           crowd1: { at: [-2.2, 0.4], yaw: 0, face: 'flat' },
@@ -383,7 +383,7 @@ function loudStory(rng, pick, { heroName, keeperName }) {
         },
       },
       {
-        line: pick(['The ground shook. Every roof rattled.', 'The whole town shook.']),
+        line: pick(['The ground shook.', 'Then the whole town shook.']),
         cam: { type: 'wide', at: [0, 4.6, 10.2], target: [0, 2.6, -6], fov: 58, shake: true },
         cast: {
           keeper: { ...keeper, face: 'shock' },
@@ -408,15 +408,17 @@ function loudStory(rng, pick, { heroName, keeperName }) {
         cast: { keeper: { ...keeper, face: 'flat' } },
       },
       {
-        line: pick([
-          `Now the quietest person is right. Nobody has heard him since.`,
-          `Now the quietest person is right. He has not spoken since.`,
-        ]),
+        line: 'Now the quietest person is right.',
         cam: gate,
         cast: {
           hero: { ...hero, at: TAG_SPOT, face: 'grin' },
           crowd1: { at: [-2.6, 0.4], yaw: 0, face: 'smile' },
         },
+      },
+      {
+        line: pick(['He has not spoken since.', 'Nobody has heard him speak since.']),
+        cam: closeUp('keeper', { fov: 34 }),
+        cast: { keeper: { ...keeper, face: 'flat' } },
       },
     ],
   };
