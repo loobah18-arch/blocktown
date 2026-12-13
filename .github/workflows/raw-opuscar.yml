@@ -31,16 +31,25 @@ jobs:
           npm install --no-audit --no-fund 2>&1 | tail -2
           npx playwright-core install --with-deps chromium-headless-shell 2>&1 | tail -3
 
-      - name: Fetch the demo's HDRI (its own fetch tool; the page errors without it)
-        working-directory: vendor/lemo-opuscar
-        run: sh tools/fetch.sh hdri 2>&1 | tail -2; ls core/assets/polyhaven/*.hdr
-
-      - name: Render raw stills from the Brick Toy demo (its own still.mjs)
+      - name: Render the brick film (core/render/video.mjs, 12fps, 854x480)
         working-directory: vendor/lemo-opuscar
         run: |
           mkdir -p "$PWD/raw-out"
-          node core/render/still.mjs styles/brick-toy/demo 3 12 --size 1024x576 --out "$PWD/raw-out"
+          node core/render/video.mjs "$GITHUB_WORKSPACE/raw/opuscar/film" --fps 12 --workers 2 --size 854x480 --out "$PWD/raw-out/opuscar-silent.mp4" 2>&1 | tail -6
           ls -lh "$PWD/raw-out"
+
+      - name: Generate story voice + mux (loudnorm -14, their mix target)
+        run: |
+          pip install -q --break-system-packages edge-tts 2>&1 | tail -1
+          mkdir -p raw/opuscar/voice
+          i=0
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            edge-tts --voice en-US-GuyNeural --rate +10% --text "$line" --write-media "raw/opuscar/voice/line${i}.mp3"
+            i=$((i+1))
+          done < raw/opuscar/lines.txt
+          ffmpeg -y -v error -i vendor/lemo-opuscar/raw-out/opuscar-silent.mp4 -i raw/opuscar/voice/line0.mp3 -i raw/opuscar/voice/line1.mp3 -i raw/opuscar/voice/line2.mp3 -i raw/opuscar/voice/line3.mp3 -filter_complex "[1:a]adelay=0|0[a0];[2:a]adelay=5000|5000[a1];[3:a]adelay=9000|9000[a2];[4:a]adelay=15000|15000[a3];[a0][a1][a2][a3]amix=inputs=4:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]" -map 0:v -map "[a]" -c:v libx264 -pix_fmt yuv420p -crf 19 vendor/lemo-opuscar/raw-out/opuscar-story.mp4
+          ls -lh vendor/lemo-opuscar/raw-out/
 
       - uses: actions/upload-artifact@v4
         with:
