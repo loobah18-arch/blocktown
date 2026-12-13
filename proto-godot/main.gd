@@ -353,9 +353,9 @@ func _process(delta: float) -> void:
 	active = clampi(active, 0, words.size() - 1)
 	var parts := []
 	for i in words.size():
-		var wtxt: String = str(words[i]).to_uppercase()
+		var wtxt: String = str(words[i]).to_upper()
 		parts.append("[color=#ffd21f]" + wtxt + "[/color]" if i == active else wtxt)
 	var key := str(sh["t0"]) + ":" + str(active)
 	if key != last_caption_key:
 		last_caption_key = key
-		caption_label.text = " ".join(parts)
+		caption_label.text = " ".join(PackedStringArray(parts))
