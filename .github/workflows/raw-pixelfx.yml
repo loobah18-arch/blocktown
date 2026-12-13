@@ -27,12 +27,15 @@ jobs:
         working-directory: vendor/pixelfx
         run: npm install --no-audit --no-fund 2>&1 | tail -2
 
+      - name: Install ffmpeg (PixelFX writes mp4 through it)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Render three effects raw (--mp4 via its own tools/render.mjs)
         run: |
           mkdir -p raw-out
           for id in "ui/confetti" "impacts/ground-slam" "spawn/poof"; do
             echo "== $id"
-            node vendor/pixelfx/tools/render.mjs "$id" --mp4 --scale 4 --out "$PWD/raw-out" 2>&1 | tail -3
+            node vendor/pixelfx/tools/render.mjs "$id" --mp4 --scale 4 --out "$PWD/raw-out"
           done
           find raw-out -type f | head -20
 
