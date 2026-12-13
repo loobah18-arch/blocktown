@@ -17,7 +17,6 @@ for coll in (bpy.data.meshes, bpy.data.curves, bpy.data.cameras, bpy.data.lights
     pass
 
 scene = bpy.context.scene
-scene.render.engine = "BLENDER_EEVEE_NEXT" if hasattr(scene, "eevee") else "BLENDER_EEVEE"
 try:
     scene.render.engine = "BLENDER_EEVEE_NEXT"
 except Exception:
