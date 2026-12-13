@@ -709,7 +709,9 @@ window.studio = {
     const snap = {};
     for (const [name, a] of Object.entries(S.actors)) snap[name] = a;
     const cam = computeCam(shot.cam, snap, shotK(shot, t), t);
-    S.camDebug = `${shot.cam?.type} a=${shot.cam?.a} pos=${cam.pos.x.toFixed(2)},${cam.pos.y.toFixed(2)},${cam.pos.z.toFixed(2)} tar=${cam.target.x.toFixed(2)},${cam.target.y.toFixed(2)},${cam.target.z.toFixed(2)} keeper=${S.actors.keeper?.x?.toFixed(2)},${S.actors.keeper?.z?.toFixed(2)} yaw=${S.actors.keeper?.yaw?.toFixed(2)}`;
+    const _k = S.actors.keeper;
+    const _wp = _k?.root?.getWorldPosition ? _k.root.getWorldPosition() : null;
+    S.camDebug = `${shot.cam?.type} pos=${cam.pos.z.toFixed(1)} Kpos=${_k?.root?.position.x.toFixed(2)},${_k?.root?.position.y.toFixed(2)},${_k?.root?.position.z.toFixed(2)} Ken=${_k?.root?.isEnabled()} Kw=${_wp ? _wp.x.toFixed(2) + ',' + _wp.y.toFixed(2) + ',' + _wp.z.toFixed(2) : '?'} Kmesh=${_k?.root?.getChildMeshes ? _k.root.getChildMeshes().filter((m) => m.isEnabled()).length : '?'}`;
     S.camera.position.copyFrom(cam.pos);
     S.camera.setTarget(cam.target);
     S.camera.fov = cam.fovDeg * Math.PI / 180;
