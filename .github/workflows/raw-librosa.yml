@@ -29,6 +29,9 @@ jobs:
       - name: Run raw analysis demo
         run: python raw/librosa/demo.py
 
+      - name: Install ffmpeg (voice conversion + encode)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Generate story voice lines (edge-tts -> wav)
         run: |
           mkdir -p raw/librosa/voice
