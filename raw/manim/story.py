@@ -51,9 +51,8 @@ class RobloxStory(Scene):
         ground = Rectangle(width=4.8, height=0.3, color="#79b457", fill_opacity=1).to_edge(DOWN, buff=0.9)
 
         def line_at(i):
-            cap = Text(LINES[i], font="Anton", color=WHITE).scale_to_fit_width(4.2)
-            cap.scale(1.35).to_edge(DOWN, buff=1.7)
-            cap.set_stroke(BLACK, width=4)
+            cap = Text(LINES[i], font="Anton", color=WHITE, weight=BOLD).scale_to_fit_width(4.3)
+            cap.to_edge(DOWN, buff=0.65)
             wav = os.path.join(HERE, "voice", f"line{i}.wav")
             return cap, wav_dur(wav) if os.path.exists(wav) else 2.5
 
