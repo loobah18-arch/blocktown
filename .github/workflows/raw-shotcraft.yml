@@ -54,6 +54,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      - name: Install ffmpeg (voice conversion)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Generate story voice (edge-tts -> wav into the Remotion public folder)
         run: |
           pip install -q --break-system-packages edge-tts 2>&1 | tail -1
