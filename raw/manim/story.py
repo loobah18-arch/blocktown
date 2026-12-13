@@ -51,8 +51,10 @@ class RobloxStory(Scene):
         ground = Rectangle(width=4.8, height=0.3, color="#79b457", fill_opacity=1).to_edge(DOWN, buff=0.9)
 
         def line_at(i):
-            cap = Text(LINES[i], font="Anton", color=WHITE, weight=BOLD).scale_to_fit_width(4.3)
-            cap.to_edge(DOWN, buff=0.65)
+            import textwrap as _tw
+            wrapped = "\n".join(_tw.wrap(LINES[i], 24))
+            cap = Text(wrapped, font="Anton", color=WHITE, weight=BOLD, line_spacing=1.1).scale_to_fit_width(4.3)
+            cap.to_edge(DOWN, buff=0.55)
             wav = os.path.join(HERE, "voice", f"line{i}.wav")
             return cap, wav_dur(wav) if os.path.exists(wav) else 2.5
 
