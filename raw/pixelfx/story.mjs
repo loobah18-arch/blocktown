@@ -45,7 +45,8 @@ for (let i = 0; i < BEATS.length; i++) {
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', segMp4,
     '-vf', `tpad=stop_mode=clone:stop_duration=${pad.toFixed(3)},scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x141019,fps=30,setsar=1`,
     '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', normMp4], { stdio: 'inherit' });
-  fs.writeFileSync(path.join(outDir, `cap${i}.txt`), beat.line.toUpperCase());
+  const wrapped = beat.line.toUpperCase().replace(/(.{1,26})(\s|$)/g, (m, g1) => g1.trim() + '\n').trim();
+  fs.writeFileSync(path.join(outDir, `cap${i}.txt`), wrapped);
   segs.push({ normMp4, voiceMp3, start: segs.reduce((a, s) => a + s.total, 0), total });
   console.log(`beat ${i}: ${beat.id} video=${segDur.toFixed(2)}s voice=${voiceDur.toFixed(2)}s -> slot ${total.toFixed(2)}s`);
 }
