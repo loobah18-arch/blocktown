@@ -1,0 +1,42 @@
+name: raw-manim
+
+# RAW upstream run: a stock Manim morph scene rendered with Manim CE, untuned.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch to render (shim on the default branch dispatches branch workflows)
+        default: tools/manim
+        type: string
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: System libs (ffmpeg + pango/cairo for Text)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libpango-1.0-0 libpangoft2-1.0-0 libcairo2
+
+      - name: Install Manim CE
+        run: pip install -q "manim>=0.19" 2>&1 | tail -2; python -m manim --version
+
+      - name: Render MorphScene raw
+        run: |
+          python -m manim -qm --format=mp4 raw/manim/scene.py MorphScene 2>&1 | tail -5
+          find media -name "*.mp4" | head -5
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-manim
+          path: media/**/*.mp4
+          if-no-files-found: warn
+          retention-days: 7
