@@ -214,7 +214,7 @@ function buildActor(scene, def, idx) {
       part(headPivot, 'bridge' + idx, 0.13, 0.025, 0.02, gm, 0, 0.43, 0.36);
     } else ring(0.15);
   }
-  root.scaling.setScalar(s);
+  root.scaling.setAll(s);
   const state = { face: def.face || 'smile' };
   let seed = 0;
   for (const ch of String(def.skin || def.shirt || '')) seed = (seed * 31 + ch.charCodeAt(0)) % 997;
@@ -379,7 +379,7 @@ function buildTown(scene, seed) {
       ball.parent = g;
       shadowed(ball);
     }
-    g.scaling.setScalar(s);
+    g.scaling.setAll(s);
   }
   [[-8.5, -6.5, 1.05], [8.5, -6.8, 1.0], [-19, 3, 1.15], [17.5, 3.5, 1.1], [-4.5, 6.8, 0.9]].forEach(([x, z, s]) => tree(x, z, s));
   for (const [x, z] of [[-5.2, 2.6], [5.2, 3.4], [-11.5, -7.5], [11.5, -7.5]]) {
@@ -420,7 +420,7 @@ function buildTown(scene, seed) {
   const gold = stdMat(scene, 'goldMat', '#f2b632', { emissive: '#7a5200' });
   const c1 = box(scene, 'chestBody', 1.2, 0.75, 0.9, '#f2b632', 0, 0.38, 0, chest); c1.material = gold;
   const c2 = box(scene, 'chestLid', 1.26, 0.18, 0.96, '#ffd25e', 0, 0.81, 0, chest); c2.material = gold;
-  chest.scaling.setScalar(0.78);
+  chest.scaling.setAll(0.78);
   chest.position.set(1.5, 0, 4.2);
   chest.setEnabled(false);
   props.chest = chest;
