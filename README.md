@@ -34,6 +34,12 @@ keeper says will never come off), lets the kid's first attempt fail, and pays
 the planted detail off in the twist. That callback is what makes it a story
 instead of a rule with a joke stuck on the end.
 
+Each family also re-dresses the town for its tale (`story.env`): market stalls
+for `share`, festival bunting for `loud`, warm string lights at dusk for
+`word`, a plain morning plaza for `ground` — lighting preset included. Cast
+members are invented per episode too: colours, hairstyles (including mohawks
+and hoods), and sometimes glasses or the keeper's monocle.
+
 Each family varies its keeper, cast colours, item list, voice, camera framing
 and one of two endings, so two runs never write the same episode and two
 families never look the same. The hero stays the same kid in every video — same
@@ -87,6 +93,11 @@ them there during the shot instead of cutting. `yaw` is degrees, 0 looks at the
 default camera side. `anim` is one of
 `idle walk run jump point shrug cheer cower`, `face` is one of
 `smile grin angry shock flat smug`. `y0` lifts someone onto a roof.
+Poses blend in over the first moments of a shot, walks are distance-synced so
+feet don't slide, each person moves on their own phase (the crowd never acts
+in unison), hair and hats trail the body a beat behind, and the framed
+speaker's mouth follows the actual word timings. A cast member may also wear
+`accessory: glasses` or `accessory: monocle`.
 
 ### Props
 

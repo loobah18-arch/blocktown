@@ -11,7 +11,17 @@ export function buildTown(scene, seed = 7, theme = 'plaza', preset = {}) {
   const root = new THREE.Group();
   scene.add(root);
 
-  scene.background = skyTexture();
+  scene.background = theme === 'dusk'
+    ? canvasTexture(64, 512, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#6673b8');
+        g.addColorStop(0.55, '#c97e7a');
+        g.addColorStop(0.8, '#f2a56b');
+        g.addColorStop(1, '#ffd9a3');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      })
+    : skyTexture();
 
   // --- ground -------------------------------------------------------------
   const grass = new THREE.Mesh(
@@ -305,17 +315,17 @@ export function buildTown(scene, seed = 7, theme = 'plaza', preset = {}) {
     root.add(g);
   }
   if (theme === 'market') {
-    stall(-5.6, 0.8, Math.PI / 2, '#e8574b', '#f7efdc');
-    stall(-5.6, -3.8, Math.PI / 2, '#3f8fd2', '#f7efdc');
-    stall(5.6, 0.4, -Math.PI / 2, '#4fae62', '#f7efdc');
-    stall(5.6, -4.2, -Math.PI / 2, '#f6b73c', '#f7efdc');
+    stall(-4.9, 1.0, Math.PI / 2 - 0.3, '#e8574b', '#f7efdc');
+    stall(-4.9, -3.4, Math.PI / 2 - 0.15, '#3f8fd2', '#f7efdc');
+    stall(4.9, 0.6, -Math.PI / 2 + 0.3, '#4fae62', '#f7efdc');
+    stall(4.9, -3.8, -Math.PI / 2 + 0.15, '#f6b73c', '#f7efdc');
   } else if (theme === 'festival') {
-    bunting(-5, 4.6, 2.8, 5, 4.6, 2.8, 0.55, 11);
-    bunting(-5, 4.6, -4.6, 5, 4.6, -4.6, 0.55, 11);
+    bunting(-5, 4.9, -4.6, 5, 4.9, -4.6, 0.5, 11);
+    bunting(-4.1, 5.6, -9.8, 4.1, 5.6, -9.8, 0.35, 9);
     bulbString(-4.1, 5.4, -9.8, 4.1, 5.4, -9.8, 0.4, 9);
   } else if (theme === 'dusk') {
     bulbString(-4.1, 5.5, -9.8, 4.1, 5.5, -9.8, 0.45, 9);
-    bulbString(-5, 4.4, 2.8, 5, 4.4, 2.8, 0.5, 11);
+    bulbString(-5, 4.7, -4.6, 5, 4.7, -4.6, 0.45, 11);
     crates(-5.8, -5.2);
   } else {
     crates(-6.0, 3.4);
@@ -331,13 +341,14 @@ export function buildTown(scene, seed = 7, theme = 'plaza', preset = {}) {
     const wings = [];
     for (const s of [-1, 1]) {
       const piv = new THREE.Group();
-      const w = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.85), bodyM);
-      w.position.z = s * 0.45;
+      const w = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.05, 0.05), bodyM);
+      w.position.x = s * 0.45;
       piv.add(w);
       b.add(piv);
       wings.push({ piv, s });
     }
-    b.userData = { baseX: -55 + i * 38, y: 13 + i * 2.5, z: -24 - i * 5, speed: 2.2 + i * 0.5, wings, ph: i * 2.1 };
+    b.scale.setScalar(1.5);
+    b.userData = { baseX: -55 + i * 38, y: 11 + i * 2, z: -17 - i * 4, speed: 2.2 + i * 0.5, wings, ph: i * 2.1 };
     root.add(b);
     birds.push(b);
   }
@@ -421,7 +432,7 @@ export function buildTown(scene, seed = 7, theme = 'plaza', preset = {}) {
       const u = b.userData;
       b.position.set(((((u.baseX + t * u.speed + 60) % 120) + 120) % 120) - 60, u.y + Math.sin(t * 0.7 + u.ph) * 0.5, u.z);
       const flap = 0.55 + Math.sin(t * 9 + u.ph) * 0.5;
-      for (const w of u.wings) w.piv.rotation.x = -w.s * flap;
+      for (const w of u.wings) w.piv.rotation.z = w.s * flap;
     }
   }
 

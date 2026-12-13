@@ -255,14 +255,20 @@ export function makeAvatar(def = {}) {
   if (def.accessory === 'glasses' || def.accessory === 'monocle') {
     const gm = std('#2a2a33');
     const ring = (x) => {
-      const r = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.016, 8, 20), gm);
-      r.position.set(x, 0.41, 0.36);
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.018, 8, 20), gm);
+      r.position.set(x, 0.40, 0.36);
       headPivot.add(r);
+      return r;
     };
     if (def.accessory === 'glasses') {
       ring(-0.15); ring(0.15);
       headPivot.add(box(0.13, 0.025, 0.02, '#2a2a33', 0, 0.43, 0.36, { material: gm }));
-    } else ring(0.15);
+    } else {
+      ring(0.17);
+      const chain = box(0.02, 0.34, 0.02, '#2a2a33', 0.27, 0.18, 0.36, { material: gm });
+      chain.rotation.z = 0.25;
+      headPivot.add(chain);
+    }
   }
   body.add(headPivot);
 
