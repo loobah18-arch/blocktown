@@ -127,7 +127,6 @@ function buildActor(scene, def, idx) {
     legs.push(piv);
   }
   const torso = part(body, 'torso' + idx, 0.92, 0.95, 0.44, shirtMat, 0, 1.275, 0);
-  if (def.hairStyle === 'tophat') { torso.material = stdMat(scene, 'keeperDiag' + idx, '#ff0000', { emissive: '#ff0000' }); }
   if (def.jacket) for (const side of [-1, 1]) part(body, 'jacket' + idx + side, 0.2, 0.9, 0.47, stdMat(scene, 'jm' + idx + side, def.jacket), side * 0.36, 1.29, 0);
   if (def.undershirt) part(body, 'under' + idx, 0.3, 0.6, 0.02, stdMat(scene, 'us' + idx, def.undershirt), 0, 1.3, 0.23);
   const arms = [];
@@ -711,9 +710,6 @@ window.studio = {
     for (const [name, a] of Object.entries(S.actors)) snap[name] = a;
     const cam = computeCam(shot.cam, snap, shotK(shot, t), t);
     const _k = S.actors.keeper;
-    const _hm = _k?.headPivot?.computeWorldMatrix(true)?.elements;
-    const _tm = _k?.torso?.computeWorldMatrix(true)?.elements;
-    S.camDebug = `Khead=${_hm ? _hm[12].toFixed(1) + ',' + _hm[13].toFixed(1) + ',' + _hm[14].toFixed(1) : '?'} Ktorso=${_tm ? _tm[12].toFixed(1) + ',' + _tm[13].toFixed(1) + ',' + _tm[14].toFixed(1) : '?'}`;
     S.camera.position.copyFrom(cam.pos);
     S.camera.setTarget(cam.target);
     S.camera.fov = cam.fovDeg * Math.PI / 180;
@@ -730,11 +726,6 @@ window.studio = {
     S.compCtx.clearRect(0, 0, S.W, S.H);
     S.compCtx.drawImage(S.canvas, 0, 0, S.W, S.H);
     S.compCtx.drawImage(S.capCanvas, 0, 0);
-    if (t < 1.2 && S.camDebug) {
-      S.compCtx.fillStyle = '#ff0044';
-      S.compCtx.font = '28px monospace';
-      S.compCtx.fillText(S.camDebug, 20, 40);
-    }
     return S.compCanvas.toDataURL('image/png');
   },
 };
