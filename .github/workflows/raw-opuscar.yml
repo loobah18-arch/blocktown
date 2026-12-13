@@ -39,7 +39,10 @@ jobs:
         working-directory: vendor/lemo-opuscar
         run: |
           mkdir -p "$PWD/raw-out"
-          node core/render/still.mjs styles/brick-toy/demo 3 12 30 45.84 --size 854x480 --out "$PWD/raw-out"
+          for t in 3 30 45.84; do
+            echo "== still t=$t (640x360: demo frames take 20-30s each on software WebGL)"
+            node core/render/still.mjs styles/brick-toy/demo "$t" --size 640x360 --out "$PWD/raw-out" 2>&1 | tail -3 || echo "still t=$t failed (timeout on software WebGL), continuing"
+          done
           ls -lh "$PWD/raw-out"
 
       - uses: actions/upload-artifact@v4
