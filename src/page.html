@@ -8,13 +8,13 @@
       canvas { display: block; }
     </style>
     <script type="importmap">
-      { "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+      { "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/", "@babylonjs/core": "/node_modules/@babylonjs/core/index.js" } }
     </script>
   </head>
   <body>
     <script src="/payload.js"></script>
     <script type="module">
-      import '/src/engine/main.js';
+      import '/src/engine/babylon-main.js';
       window.studioReady = true;
     </script>
   </body>
