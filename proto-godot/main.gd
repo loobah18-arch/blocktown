@@ -332,7 +332,7 @@ func _process(delta: float) -> void:
 			continue
 		for e in a["eyes"]:
 			e.scale.y = 0.15 if blink else 1.0
-	var talk_on := sh["speaker"] == "keeper" and (t < 4.4)
+	var talk_on: bool = str(sh["speaker"]) == "keeper" and t < 4.4
 	keeper["arms"][1].rotation.x = -1.5 if t >= 2.4 else 0.05
 	keeper["mouth"].scale = Vector3(1.0, 3.0, 1.0) if talk_on and int(t * 9.0) % 3 != 0 else Vector3.ONE
 	hero["body"].position.y = sin(t * 1.6) * 0.01
@@ -353,7 +353,7 @@ func _process(delta: float) -> void:
 	active = clampi(active, 0, words.size() - 1)
 	var parts := []
 	for i in words.size():
-		var wtxt: String = words[i].to_uppercase()
+		var wtxt: String = str(words[i]).to_uppercase()
 		parts.append("[color=#ffd21f]" + wtxt + "[/color]" if i == active else wtxt)
 	var key := str(sh["t0"]) + ":" + str(active)
 	if key != last_caption_key:
