@@ -1,0 +1,42 @@
+name: proto-blender
+
+# PROTOTYPE (proto/blender branch only): builds the opening beats in Blender
+# Python and renders headless Eevee PNG sequence, then encodes mp4.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch to render (shim on the default branch dispatches branch workflows)
+        default: proto/blender
+        type: string
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install Blender + ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq blender ffmpeg
+
+      - name: Render prototype frames (Eevee, 72 frames at 12fps)
+        run: blender -b --factory-startup -noaudio --python proto-blender/render.py -- "$PWD/proto-blender/out" 2>&1 | tail -8
+
+      - name: Encode mp4
+        run: |
+          ffmpeg -y -v error -framerate 12 -i proto-blender/out/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 proto-blender-preview.mp4
+          ls -lh proto-blender-preview.mp4 proto-blender/out/f_0012.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proto-blender
+          path: |
+            proto-blender-preview.mp4
+            proto-blender/out/f_0012.png
+            proto-blender/out/f_0040.png
+            proto-blender/out/f_0064.png
+          if-no-files-found: warn
+          retention-days: 7
