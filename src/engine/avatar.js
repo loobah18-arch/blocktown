@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { canvasTexture, box } from './util.js';
+import { canvasTexture, box, rbox, lerp, clamp } from './util.js';
+
+const std = (c) => new THREE.MeshStandardMaterial({ color: new THREE.Color(c), roughness: 0.85, metalness: 0 });
 
 const SKIN_DEFAULT = '#f3c9a4';
 
@@ -90,7 +92,7 @@ function drawFace(expr, blink = false, talk = 0) {
 
 const HAIR = {
   spiky(g, color) {
-    const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(color) });
+    const m = std(color);
     const top = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.16, 0.7), m);
     top.position.y = 0.4;
     g.add(top);
@@ -102,7 +104,7 @@ const HAIR = {
     }
   },
   cap(g, color) {
-    const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(color) });
+    const m = std(color);
     const c = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.2, 0.72), m);
     c.position.y = 0.4;
     g.add(c);
@@ -111,7 +113,7 @@ const HAIR = {
     g.add(brim);
   },
   tophat(g, color) {
-    const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(color) });
+    const m = std(color);
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.06, 20), m);
     brim.position.y = 0.36;
     g.add(brim);
@@ -120,13 +122,13 @@ const HAIR = {
     g.add(crown);
     const band = new THREE.Mesh(
       new THREE.CylinderGeometry(0.33, 0.33, 0.09, 20),
-      new THREE.MeshLambertMaterial({ color: new THREE.Color('#c9a227') })
+      std('#c9a227')
     );
     band.position.y = 0.45;
     g.add(band);
   },
   bun(g, color) {
-    const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(color) });
+    const m = std(color);
     const top = new THREE.Mesh(new THREE.BoxGeometry(0.71, 0.16, 0.71), m);
     top.position.y = 0.38;
     g.add(top);
@@ -135,7 +137,7 @@ const HAIR = {
     g.add(b);
   },
   bob(g, color) {
-    const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(color) });
+    const m = std(color);
     const top = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.1, 0.74), m);
     top.position.y = 0.39;
     g.add(top);
@@ -148,6 +150,29 @@ const HAIR = {
     back.position.set(0, 0.22, -0.35);
     g.add(back);
   },
+  mohawk(g, color) {
+    const m = std(color);
+    for (let i = 0; i < 5; i++) {
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.24, 0.13), m);
+      s.position.set(0, 0.52, -0.26 + i * 0.13);
+      s.rotation.x = (i - 2) * -0.16;
+      g.add(s);
+    }
+  },
+  hood(g, color) {
+    const m = std(color);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.52, 0.1), m);
+    back.position.set(0, 0.3, -0.32);
+    g.add(back);
+    for (const sx of [-1, 1]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.46, 0.66), m);
+      side.position.set(sx * 0.33, 0.3, 0);
+      g.add(side);
+    }
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.1, 0.72), m);
+    top.position.y = 0.54;
+    g.add(top);
+  },
 };
 
 // A blocky, Roblox-proportioned character built from boxes.
@@ -158,9 +183,9 @@ export function makeAvatar(def = {}) {
   const skin = def.skin || SKIN_DEFAULT;
   const group = new THREE.Group();
 
-  const limbMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(skin) });
-  const shirtMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(shirt) });
-  const pantsMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(pants) });
+  const limbMat = std(skin);
+  const shirtMat = std(shirt);
+  const pantsMat = std(pants);
 
   const body = new THREE.Group();
   group.add(body);
@@ -169,33 +194,33 @@ export function makeAvatar(def = {}) {
   for (const side of [-1, 1]) {
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.19, 0.8, 0);
-    const l = box(0.32, 0.8, 0.34, pants, 0, -0.4, 0, { material: pantsMat });
+    const l = rbox(0.32, 0.8, 0.34, pants, 0, -0.4, 0, { material: pantsMat });
     pivot.add(l);
-    const shoe = box(0.34, 0.14, 0.42, '#22242b', 0, -0.75, 0.03);
+    const shoe = rbox(0.34, 0.14, 0.42, '#22242b', 0, -0.75, 0.03);
     pivot.add(shoe);
     body.add(pivot);
     legs.push(pivot);
   }
 
-  const torso = box(0.92, 0.95, 0.44, shirt, 0, 1.275, 0, { material: shirtMat });
+  const torso = rbox(0.92, 0.95, 0.44, shirt, 0, 1.275, 0, { material: shirtMat });
   body.add(torso);
 
   if (def.jacket) {
-    const jm = new THREE.MeshLambertMaterial({ color: new THREE.Color(def.jacket) });
+    const jm = std(def.jacket);
     for (const side of [-1, 1]) {
-      body.add(box(0.2, 0.9, 0.47, def.jacket, side * 0.36, 1.29, 0, { material: jm }));
+      body.add(rbox(0.2, 0.9, 0.47, def.jacket, side * 0.36, 1.29, 0, { material: jm }));
     }
   }
   if (def.undershirt) {
-    body.add(box(0.3, 0.6, 0.02, def.undershirt, 0, 1.3, 0.23));
+    body.add(rbox(0.3, 0.6, 0.02, def.undershirt, 0, 1.3, 0.23));
   }
 
   const arms = [];
   for (const side of [-1, 1]) {
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.58, 1.66, 0);
-    const upper = box(0.26, 0.5, 0.3, shirt, 0, -0.25, 0, { material: shirtMat });
-    const lower = box(0.24, 0.42, 0.28, skin, 0, -0.68, 0, { material: limbMat });
+    const upper = rbox(0.26, 0.5, 0.3, shirt, 0, -0.25, 0, { material: shirtMat });
+    const lower = rbox(0.24, 0.42, 0.28, skin, 0, -0.68, 0, { material: limbMat });
     pivot.add(upper, lower);
     body.add(pivot);
     arms.push(pivot);
@@ -203,7 +228,7 @@ export function makeAvatar(def = {}) {
 
   const headPivot = new THREE.Group();
   headPivot.position.set(0, 1.72, 0);
-  const head = box(0.66, 0.66, 0.66, skin, 0, 0.33, 0, { material: limbMat });
+  const head = rbox(0.66, 0.66, 0.66, skin, 0, 0.33, 0, { material: limbMat });
   headPivot.add(head);
   const faces = {};
   const blinks = {};
@@ -227,6 +252,18 @@ export function makeAvatar(def = {}) {
   hairGroup.position.y = 0.33;
   (HAIR[def.hairStyle] || HAIR.bob)(hairGroup, def.hair || '#3b2a1e');
   headPivot.add(hairGroup);
+  if (def.accessory === 'glasses' || def.accessory === 'monocle') {
+    const gm = std('#2a2a33');
+    const ring = (x) => {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.016, 8, 20), gm);
+      r.position.set(x, 0.41, 0.36);
+      headPivot.add(r);
+    };
+    if (def.accessory === 'glasses') {
+      ring(-0.15); ring(0.15);
+      headPivot.add(box(0.13, 0.025, 0.02, '#2a2a33', 0, 0.43, 0.36, { material: gm }));
+    } else ring(0.15);
+  }
   body.add(headPivot);
 
   const anchors = {
@@ -248,65 +285,87 @@ export function makeAvatar(def = {}) {
   for (const ch of String(def.skin || def.shirt || '')) seed = (seed * 31 + ch.charCodeAt(0)) % 997;
   const blinkPeriod = 2.4 + (seed % 120) / 100;
 
-  function update(t, mode = 'idle', phase = 0, talking = false) {
+  function update(t, mode = 'idle', phase = 0, talking = false, blend = 1) {
     const p = phase + t;
+    const b = clamp(blend, 0, 1);
     const blinking = (t + (seed % 200) / 100) % blinkPeriod > blinkPeriod - 0.12;
     let map = blinking ? blinks[state.face] : faces[state.face];
-    if (talking && !blinking) map = talks[state.face][Math.floor(p * 9) % 3];
+    // talking may be a 0..1 progress through the current word, so the mouth
+    // opens and closes with the speech instead of on a fixed metronome
+    const talkProg = typeof talking === 'number' ? talking : null;
+    if (talking && !blinking) {
+      const idx = talkProg !== null ? Math.min(2, Math.floor(talkProg * 2.99)) : Math.floor(p * 9) % 3;
+      map = talks[state.face][idx];
+    }
     if (faceMat.map !== map) faceMat.map = map;
 
-    let swing = 0, armSwing = 0, bounce = 0, lean = 0, armOut = [0, 0], armLift = [0, 0];
+    const P = (o) => ({
+      swing: o.swing || 0, armSwing: o.armSwing || 0, bounce: o.bounce || 0,
+      lean: o.lean || 0, twist: o.twist || 0, armOut: o.armOut || [0, 0], armLift: o.armLift || [0, 0],
+    });
+    const idle = P({ bounce: Math.sin(p * 1.6) * 0.008, armSwing: Math.sin(p * 1.2) * 0.05 });
+    let M = idle;
+    let hairLag = 0;
     if (mode === 'walk') {
-      swing = Math.sin(p * 6.4) * 0.62;
-      armSwing = -Math.sin(p * 6.4) * 0.5;
-      bounce = Math.abs(Math.sin(p * 6.4)) * 0.035;
+      const s = Math.sin(p * 6.4);
+      M = P({ swing: s * 0.62, armSwing: Math.sin(p * 6.4 - 0.7) * 0.45, bounce: Math.abs(s) * 0.035, twist: s * 0.16 });
+      hairLag = Math.cos(p * 6.4) * 0.055;
     } else if (mode === 'run') {
-      swing = Math.sin(p * 10) * 0.9;
-      armSwing = -Math.sin(p * 10) * 0.9;
-      bounce = Math.abs(Math.sin(p * 10)) * 0.07;
-      lean = 0.14;
+      const s = Math.sin(p * 10);
+      M = P({ swing: s * 0.9, armSwing: Math.sin(p * 10 - 0.8) * 0.85, bounce: Math.abs(s) * 0.07, lean: 0.14, twist: s * 0.22 });
+      hairLag = Math.cos(p * 10) * 0.07;
     } else if (mode === 'jump') {
-      swing = -0.5;
-      armLift = [-0.9, -0.9];
+      M = P({ swing: -0.5, armLift: [-0.9 + Math.sin(p * 5) * 0.15, -0.9 + Math.sin(p * 5 + 1) * 0.15] });
+      hairLag = -0.16;
     } else if (mode === 'point') {
-      armLift = [0, -1.55];
-      armOut = [0, 0.25];
+      M = P({ armSwing: Math.sin(p * 1.2) * 0.05, armLift: [0, -1.55 + Math.sin(p * 3.2) * 0.07], armOut: [0, 0.25] });
     } else if (mode === 'shrug') {
-      armOut = [-0.55, 0.55];
-      armLift = [-0.35, -0.35];
+      const w = Math.sin(p * 2.4) * 0.06;
+      M = P({ armOut: [-0.55 + w, 0.55 - w], armLift: [-0.35, -0.35] });
     } else if (mode === 'cheer') {
-      armLift = [-2.5, -2.5];
-      armOut = [-0.2, 0.2];
+      const w1 = Math.sin(p * 7), w2 = Math.sin(p * 7 + 1.4);
+      M = P({ armLift: [-2.5 + w1 * 0.3, -2.5 + w2 * 0.3], armOut: [-0.2 + w1 * 0.12, 0.2 + w2 * 0.12], bounce: Math.abs(Math.sin(p * 7)) * 0.06 });
+      hairLag = Math.sin(p * 7 - 0.9) * 0.07;
     } else if (mode === 'cower') {
-      lean = 0.22;
-      armLift = [-2.1, -2.1];
-      swing = 0.15;
-    } else {
-      // idle breathing
-      bounce = Math.sin(t * 1.6) * 0.008;
-      armSwing = Math.sin(t * 1.2) * 0.05;
+      M = P({ lean: 0.22 + Math.sin(p * 2.2) * 0.03, armLift: [-2.1, -2.1], swing: 0.15, bounce: Math.sin(p * 24) * 0.004 });
+      hairLag = 0.1;
     }
+    const swing = lerp(idle.swing, M.swing, b);
+    const armSwing = lerp(idle.armSwing, M.armSwing, b);
+    const bounce = lerp(idle.bounce, M.bounce, b);
+    const lean = lerp(idle.lean, M.lean, b);
+    const twist = lerp(idle.twist, M.twist, b);
+    const armOut = [lerp(idle.armOut[0], M.armOut[0], b), lerp(idle.armOut[1], M.armOut[1], b)];
+    const armLift = [lerp(idle.armLift[0], M.armLift[0], b), lerp(idle.armLift[1], M.armLift[1], b)];
+
     legs[0].rotation.x = swing;
     legs[1].rotation.x = -swing;
     arms[0].rotation.x = armSwing + armLift[0];
     arms[1].rotation.x = -armSwing + armLift[1];
     arms[0].rotation.z = armOut[0];
-    arms[1].rotation.z = -armOut[1];
+    arms[1].rotation.z = armOut[1];
     body.position.y = bounce;
     torso.rotation.x = lean;
+    torso.rotation.y = twist;
     headPivot.rotation.x = -lean * 0.5;
-    headPivot.rotation.y = Math.sin(t * 0.9) * 0.06;
+    headPivot.rotation.y = Math.sin(p * 0.9) * 0.06 - twist * 0.55;
+    // hair/hat trails the body's motion a beat behind (secondary motion)
+    hairGroup.rotation.x = hairLag * b;
+    hairGroup.rotation.z = Math.sin(p * 0.9 + 0.6) * 0.03;
     if (talking) {
-      // a small nod on every syllable, so the line feels performed
-      bounce += Math.sin(p * 9) * 0.012;
-      headPivot.rotation.x += Math.sin(p * 9) * 0.05;
+      // a small nod on every word, so the line feels performed
+      const pulse = talkProg !== null ? Math.sin(talkProg * Math.PI) : Math.sin(p * 9);
+      body.position.y += pulse * 0.02;
+      headPivot.rotation.x += pulse * 0.05;
+      hairGroup.rotation.x += pulse * 0.03 * b;
     }
   }
+
 
   return {
     group,
     height: bounds.max.y - bounds.min.y,
-    parts: { body, torso, headPivot, arms, legs },
+    parts: { body, torso, headPivot, arms, legs, hairGroup },
     anchors,
     update,
     setFace(name) {

@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { box, prism, signTexture, canvasTexture, skyTexture, mulberry32 } from './util.js';
+import { box, prism, signTexture, canvasTexture, skyTexture, mulberry32, lerp } from './util.js';
 
 const PASTEL = ['#ffe0a8', '#bfe4bb', '#ffccb3', '#d6c9f0', '#f5f1e2', '#b9e0f0', '#ffd2dd'];
 const ROOFS = ['#b9503a', '#7f4530', '#3a6280', '#6d5280', '#a84a35'];
 
 const ROOF_HOUSE = { x: 7.8, z: -1, w: 6, h: 3.55, d: 6 };
 
-export function buildTown(scene, seed = 7) {
+export function buildTown(scene, seed = 7, theme = 'plaza', preset = {}) {
   const rng = mulberry32(seed);
   const root = new THREE.Group();
   scene.add(root);
@@ -144,6 +144,10 @@ export function buildTown(scene, seed = 7) {
   arch.add(board);
   root.add(arch);
 
+  const trees = [];
+  const flags = [];
+  const birds = [];
+
   // --- trees, lamps, benches, bushes --------------------------------------
   function tree(x, z, s = 1) {
     const g = new THREE.Group();
@@ -162,6 +166,7 @@ export function buildTown(scene, seed = 7) {
     }
     g.scale.setScalar(s);
     root.add(g);
+    trees.push(g);
     return g;
   }
   [[-8.5, -6.5, 1.05], [8.5, -6.8, 1.0], [-19, 3, 1.15], [17.5, 3.5, 1.1], [-4.5, 6.8, 0.9]].forEach(([x, z, s]) => tree(x, z, s));
@@ -174,7 +179,7 @@ export function buildTown(scene, seed = 7) {
     pole.castShadow = true;
     g.add(pole);
     g.add(box(0.9, 0.12, 0.12, '#3d4450', 0.4, 4.15, 0));
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshLambertMaterial({ color: '#fff6cf', emissive: '#ffe9a8', emissiveIntensity: 0.6 }));
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshLambertMaterial({ color: '#fff6cf', emissive: '#ffe9a8', emissiveIntensity: theme === 'dusk' ? 2.0 : 0.6 }));
     bulb.position.set(0.8, 4.0, 0);
     g.add(bulb);
     root.add(g);
@@ -220,6 +225,121 @@ export function buildTown(scene, seed = 7) {
       g.add(b);
     }
     root.add(g);
+  }
+
+
+  // --- per-story environment dressing -------------------------------------
+  // The town re-dresses itself for the episode: market stalls for sharing tales,
+  // bunting for a shouting-at-noon festival, string lights for a hushed dusk.
+  function stripeTexture(a, b) {
+    return canvasTexture(128, 64, (ctx, w, h) => {
+      for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? a : b; ctx.fillRect((w / 8) * i, 0, w / 8, h); }
+    });
+  }
+  function stall(x, z, rotY, c1, c2) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    for (const [px, pz] of [[-1.15, -0.7], [1.15, -0.7], [-1.15, 0.7], [1.15, 0.7]])
+      g.add(box(0.14, 2.3, 0.14, '#8b6142', px, 1.15, pz));
+    g.add(box(2.6, 0.14, 1.7, '#a9764f', 0, 1.0, 0));
+    g.add(box(2.6, 0.5, 1.6, '#96683f', 0, 0.55, 0));
+    const awn = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.1, 2.1),
+      new THREE.MeshLambertMaterial({ map: stripeTexture(c1, c2) }));
+    awn.position.set(0, 2.45, 0.15);
+    awn.rotation.x = -0.32;
+    awn.castShadow = true;
+    g.add(awn);
+    // crates of round fruit on the counter
+    for (const cx of [-0.75, 0.1, 0.85]) {
+      g.add(box(0.62, 0.3, 0.5, '#b98a5a', cx, 1.22, 0.35));
+      for (let i = 0; i < 5; i++) {
+        const f = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6),
+          new THREE.MeshLambertMaterial({ color: ['#e8862e', '#d63b3b', '#7fb069'][(i + Math.round(cx * 10)) % 3 < 0 ? 0 : (i + Math.abs(Math.round(cx * 10))) % 3] }));
+        f.position.set(cx - 0.18 + (i % 3) * 0.18, 1.42, 0.28 + Math.floor(i / 3) * 0.18);
+        f.castShadow = true;
+        g.add(f);
+      }
+    }
+    root.add(g);
+    return g;
+  }
+  function triangleFlag(color) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.19, 0, 0, 0.19, 0, 0, 0, -0.44, 0], 3));
+    geo.setIndex([0, 1, 2]);
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+    m.castShadow = false;
+    return m;
+  }
+  function bunting(x1, y1, z1, x2, y2, z2, sag, n) {
+    const cols = ['#e8574b', '#f6b73c', '#4fae62', '#3f8fd2', '#9b7bd4', '#ef7aa5'];
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n;
+      const f = triangleFlag(cols[i % cols.length]);
+      f.position.set(lerp(x1, x2, u), lerp(y1, y2, u) - Math.sin(u * Math.PI) * sag, lerp(z1, z2, u));
+      root.add(f);
+      flags.push({ o: f, ph: i * 0.7, amp: 0.22 });
+    }
+  }
+  function bulbString(x1, y1, z1, x2, y2, z2, sag, n) {
+    const mat = new THREE.MeshLambertMaterial({ color: '#ffe9bb', emissive: '#ffcf8a', emissiveIntensity: 1.8 });
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), mat);
+      b.position.set(lerp(x1, x2, u), lerp(y1, y2, u) - Math.sin(u * Math.PI) * sag - 0.08, lerp(z1, z2, u));
+      root.add(b);
+    }
+  }
+  function crates(x, z) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.add(box(1.1, 1.1, 1.1, '#b98a5a', 0, 0.55, 0));
+    g.add(box(0.9, 0.9, 0.9, '#a87c50', 0.35, 1.55, 0.1));
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.0, 10),
+      new THREE.MeshLambertMaterial({ color: '#96683f' }));
+    barrel.position.set(1.15, 0.5, 0.3);
+    barrel.castShadow = true;
+    g.add(barrel);
+    root.add(g);
+  }
+  if (theme === 'market') {
+    stall(-5.6, 0.8, Math.PI / 2, '#e8574b', '#f7efdc');
+    stall(-5.6, -3.8, Math.PI / 2, '#3f8fd2', '#f7efdc');
+    stall(5.6, 0.4, -Math.PI / 2, '#4fae62', '#f7efdc');
+    stall(5.6, -4.2, -Math.PI / 2, '#f6b73c', '#f7efdc');
+  } else if (theme === 'festival') {
+    bunting(-5, 4.6, 2.8, 5, 4.6, 2.8, 0.55, 11);
+    bunting(-5, 4.6, -4.6, 5, 4.6, -4.6, 0.55, 11);
+    bulbString(-4.1, 5.4, -9.8, 4.1, 5.4, -9.8, 0.4, 9);
+  } else if (theme === 'dusk') {
+    bulbString(-4.1, 5.5, -9.8, 4.1, 5.5, -9.8, 0.45, 9);
+    bulbString(-5, 4.4, 2.8, 5, 4.4, 2.8, 0.5, 11);
+    crates(-5.8, -5.2);
+  } else {
+    crates(-6.0, 3.4);
+    crates(6.2, -5.4);
+  }
+
+  // --- birds crossing the sky (ambient life in every theme) ----------------
+  for (let i = 0; i < 3; i++) {
+    const b = new THREE.Group();
+    const bodyM = new THREE.MeshLambertMaterial({ color: '#40506b' });
+    const bd = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.16), bodyM);
+    b.add(bd);
+    const wings = [];
+    for (const s of [-1, 1]) {
+      const piv = new THREE.Group();
+      const w = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.85), bodyM);
+      w.position.z = s * 0.45;
+      piv.add(w);
+      b.add(piv);
+      wings.push({ piv, s });
+    }
+    b.userData = { baseX: -55 + i * 38, y: 13 + i * 2.5, z: -24 - i * 5, speed: 2.2 + i * 0.5, wings, ph: i * 2.1 };
+    root.add(b);
+    birds.push(b);
   }
 
   // --- clouds -------------------------------------------------------------
@@ -291,6 +411,17 @@ export function buildTown(scene, seed = 7) {
   function update(t) {
     for (const c of clouds) {
       c.position.x = ((((c.userData.baseX + t * c.userData.speed + 50) % 100) + 100) % 100) - 50;
+    }
+    trees.forEach((g, i) => {
+      g.rotation.z = Math.sin(t * 1.2 + i * 1.7) * 0.02;
+      g.rotation.x = Math.cos(t * 0.9 + i * 2.3) * 0.012;
+    });
+    for (const f of flags) f.o.rotation.z = Math.sin(t * 2.3 + f.ph) * f.amp;
+    for (const b of birds) {
+      const u = b.userData;
+      b.position.set(((((u.baseX + t * u.speed + 60) % 120) + 120) % 120) - 60, u.y + Math.sin(t * 0.7 + u.ph) * 0.5, u.z);
+      const flap = 0.55 + Math.sin(t * 9 + u.ph) * 0.5;
+      for (const w of u.wings) w.piv.rotation.x = -w.s * flap;
     }
   }
 

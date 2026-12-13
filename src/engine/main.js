@@ -52,10 +52,22 @@ window.studio = {
     scene.add(sun.target);
     sun.target.position.set(0, 0, 0);
 
-    scene.add(new THREE.HemisphereLight('#cdeaff', '#cdbf9b', 1.0));
-    scene.add(new THREE.AmbientLight('#ffffff', 0.28));
+    const hemi = new THREE.HemisphereLight('#cdeaff', '#cdbf9b', 1.0);
+    scene.add(hemi);
+    const amb = new THREE.AmbientLight('#ffffff', 0.28);
+    scene.add(amb);
 
-    S.town = buildTown(scene, story.seed || 7);
+    const lightPreset = {
+      morning:   { sun: '#fff1d6', sunI: 2.0, sunPos: [10, 16, 12], hemi: 1.0, amb: 0.28 },
+      noon:      { sun: '#fff6e0', sunI: 2.3, sunPos: [6, 26, 8], hemi: 1.05, amb: 0.3 },
+      afternoon: { sun: '#ffecca', sunI: 2.05, sunPos: [16, 18, 10], hemi: 0.95, amb: 0.26 },
+      dusk:      { sun: '#ffb37a', sunI: 1.55, sunPos: [18, 8, 12], hemi: 0.75, amb: 0.2 },
+    }[story.env?.lighting] || {};
+    if (lightPreset.sun) {
+      sun.color.set(lightPreset.sun); sun.intensity = lightPreset.sunI; sun.position.set(...lightPreset.sunPos);
+      hemi.intensity = lightPreset.hemi; amb.intensity = lightPreset.amb;
+    }
+    S.town = buildTown(scene, story.seed || 7, story.env?.theme || 'plaza', lightPreset);
 
     S.actors = {};
     const blob = discTexture();
@@ -72,7 +84,9 @@ window.studio = {
       shadow.rotation.x = -Math.PI / 2;
       shadow.visible = false;
       scene.add(shadow);
-      S.actors[name] = { ...av, holder, shadow, h: av.height, y0: 0, yaw: 0, x: 0, z: 0 };
+      let ph = 0;
+      for (const ch of name) ph = (ph * 31 + ch.charCodeAt(0)) % 997;
+      S.actors[name] = { ...av, holder, shadow, h: av.height, y0: 0, yaw: 0, x: 0, z: 0, phaseOff: (ph % 100) / 10 };
     }
 
     S.captions = new Captions(W, H);
@@ -165,7 +179,9 @@ function applyShot(shot, t, actors) {
   const cap = captionAt(shot, t);
   const names = Object.keys(shot.cast || {});
   const speaker = names.includes(shot.cam?.a) ? shot.cam.a : names[0];
-  const speaking = !!cap && cap.words.some((w) => t >= w.start - 0.05 && t <= w.end + 0.08);
+  const activeWord = cap?.words.find((w) => t >= w.start - 0.05 && t <= w.end + 0.08);
+  const talkProg = activeWord ? clamp((t - activeWord.start) / Math.max(0.01, activeWord.end - activeWord.start), 0, 1) : false;
+  const poseBlend = smooth(clamp((t - shot.start) / 0.18, 0, 1));
 
   for (const [name, s] of Object.entries(shot.cast || {})) {
     const a = actors[name];
@@ -187,7 +203,7 @@ function applyShot(shot, t, actors) {
     let mode = s.anim || (dist > 0.15 ? 'walk' : 'idle');
     if (s.anim === 'auto') mode = dist > 0.15 ? 'walk' : 'idle';
     if (s.face && a.setFace) a.setFace(s.face);
-    a.update(t, mode, dist > 0.15 ? k * dist * 1.9 : 0, speaking && name === speaker);
+    a.update(t, mode, dist > 0.15 ? e * dist * 1.9 : (a.phaseOff || 0), name === speaker ? talkProg : false, poseBlend);
 
     a.x = x;
     a.z = z;

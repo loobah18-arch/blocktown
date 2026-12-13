@@ -59,6 +59,13 @@ test('invented stories are complete and readable', () => {
       if (framed) assert.ok(story.cast[framed], `${framed} exists`);
       if (shot.cam.type === 'two') assert.ok(shot.cam.b, 'a two shot needs a second person');
     }
+    // every episode re-dresses the town for its own story
+    assert.ok(['plaza', 'market', 'festival', 'dusk'].includes(story.env?.theme), `${seed}: env theme`);
+    assert.ok(['morning', 'noon', 'afternoon', 'dusk'].includes(story.env?.lighting), `${seed}: env lighting`);
+    for (const member of Object.values(story.cast)) {
+      if (member.accessory) assert.ok(['glasses', 'monocle'].includes(member.accessory));
+      assert.ok(['spiky', 'bob', 'cap', 'bun', 'curly', 'short', 'mohawk', 'hood', 'tophat'].includes(member.hairStyle));
+    }
     // every episode ends on a closing beat, not on a cut-off sentence
     const last = story.shots[story.shots.length - 1];
     assert.ok(last.line.split(/\s+/).length >= 4, `weak ending: ${last.line}`);

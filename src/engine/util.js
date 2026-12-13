@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -20,6 +21,17 @@ export function box(w, h, d, color, x = 0, y = 0, z = 0, opts = {}) {
   const mat = opts.material || new THREE.MeshLambertMaterial({ color: new THREE.Color(color) });
   const m = new THREE.Mesh(BOX, mat);
   m.scale.set(w, h, d);
+  m.position.set(x, y, z);
+  m.castShadow = opts.cast !== false;
+  m.receiveShadow = opts.receive !== false;
+  return m;
+}
+
+// Rounded toy-like box for people and props (soft edges catch the light like a real toy).
+export function rbox(w, h, d, color, x = 0, y = 0, z = 0, opts = {}) {
+  const mat = opts.material || new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.82, metalness: 0 });
+  const radius = Math.max(0.004, Math.min(w, h, d) * 0.16);
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, radius), mat);
   m.position.set(x, y, z);
   m.castShadow = opts.cast !== false;
   m.receiveShadow = opts.receive !== false;

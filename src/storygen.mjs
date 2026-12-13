@@ -51,7 +51,9 @@ export function generateStory(seed = 7) {
     shirt: shirt(),
     pants: pants(),
     hair: hair(),
-    hairStyle: pick(['spiky', 'bob', 'cap', 'bun', 'curly', 'short']),
+    hairStyle: pick(['spiky', 'bob', 'cap', 'bun', 'curly', 'short', 'mohawk', 'hood']),
+    // a few townsfolk wear glasses or a monocle, invented per episode
+    ...(rng() < 0.3 ? { accessory: pick(['glasses', 'glasses', 'monocle']) } : {}),
     face: pick(['smile', 'grin', 'shock', 'flat']),
   });
 
@@ -67,6 +69,7 @@ export function generateStory(seed = 7) {
       height: 1.1,
       jacket: pick(['#ffcf3f', '#c0392b', '#118ab2', '#5b8c5a', '#7d5ba6']),
       undershirt: '#f7f3e8',
+      ...(rng() < 0.25 ? { accessory: 'monocle' } : {}),
     },
     crowd1: outfit(),
     crowd2: outfit(),
@@ -80,9 +83,17 @@ export function generateStory(seed = 7) {
     () => shareStory(rng, pick, { heroName, keeperName }),
   ])();
 
+  const ENV_BY_FAMILY = {
+    ground: { theme: 'plaza', lighting: 'morning' },
+    loud: { theme: 'festival', lighting: 'noon' },
+    word: { theme: 'dusk', lighting: 'dusk' },
+    share: { theme: 'market', lighting: 'afternoon' },
+  };
+
   return {
     title: family.title,
     family: family.id,
+    env: ENV_BY_FAMILY[family.id] || { theme: 'plaza', lighting: 'morning' },
     seed,
     fps: 30,
     voice: {
