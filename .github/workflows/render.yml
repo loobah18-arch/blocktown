@@ -1,15 +1,25 @@
 name: render
 
 on:
+  schedule:
+    - cron: '0 12 * * *'
   workflow_dispatch:
     inputs:
+      topic:
+        description: Optional 1-line story idea (blank = AI invents a fresh rule automatically)
+        default: ''
+        type: string
       story:
         description: Story file to render, or "auto" to invent a new one for this run
         default: auto
         type: string
       seed:
-        description: Episode seed for an invented story (blank = this run's id)
+        description: Episode seed (blank = this run's id)
         default: ''
+        type: string
+      ai:
+        description: Story brain (auto = free GitHub AI + fallback, builtin = offline templates)
+        default: auto
         type: string
       preview:
         description: Fast half-size render (no depth of field)
@@ -19,6 +29,10 @@ on:
         description: Comma separated seconds, renders pictures instead of a video
         default: ''
         type: string
+
+permissions:
+  contents: read
+  models: read
 
 concurrency:
   group: render-${{ github.ref }}
@@ -58,10 +72,15 @@ jobs:
 
       - name: Build
         env:
-          STORY: ${{ inputs.story }}
+          STORY: ${{ inputs.story || 'auto' }}
           SEED: ${{ inputs.seed }}
+          TOPIC: ${{ inputs.topic }}
+          AI_MODE: ${{ inputs.ai || 'auto' }}
           PREVIEW: ${{ inputs.preview }}
           STILLS: ${{ inputs.stills }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           set -e
           ARGS=""
@@ -76,5 +95,6 @@ jobs:
           path: |
             out/*.mp4
             out/*.png
+            work/*/story.json
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

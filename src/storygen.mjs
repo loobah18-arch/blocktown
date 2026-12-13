@@ -3,7 +3,7 @@
 // id always makes the same video and the next run makes a different one.
 
 // The channel keeps one hero: same face, same cap, same colours, every episode.
-const HERO_LOOK = {
+export const HERO_LOOK = {
   skin: '#f1c27d',
   shirt: '#2f4a6b',
   pants: '#1e2533',
@@ -11,7 +11,16 @@ const HERO_LOOK = {
   hairStyle: 'cap',
   height: 1.0,
 };
-const HERO_NAME = 'Neo';
+export const HERO_NAME = 'Neo';
+export const VALID_CAMS = ['wide', 'medium', 'close', 'low', 'follow', 'two', 'over', 'orbit', 'crashzoom', 'pullback'];
+export const VALID_ANIMS = ['idle', 'walk', 'run', 'jump', 'point', 'shrug', 'cheer', 'cower', 'wave', 'laugh', 'cry', 'eat', 'climb', 'float', 'sit', 'collapse', 'clap', 'sneak'];
+export const VALID_FACES = ['smile', 'grin', 'angry', 'shock', 'flat', 'smug'];
+export const VALID_HAIR = ['spiky', 'bob', 'cap', 'bun', 'curly', 'short', 'mohawk', 'hood', 'tophat', 'crown', 'baby_curl', 'headband'];
+export const VALID_ACCESSORIES = ['glasses', 'monocle', 'cape', 'backpack'];
+export const VALID_THEMES = ['plaza', 'market', 'festival', 'dusk', 'tower', 'shacks'];
+export const VALID_LIGHTING = ['morning', 'noon', 'afternoon', 'dusk', 'night', 'space', 'redalert'];
+export const VALID_GROUND = ['paving', 'lava', 'water', 'gold', 'void'];
+export const BUILTIN_PROPS = ['tile', 'chest', 'ball', 'shack', 'mansion', 'tower_block', 'sandwich', 'money_stack', 'clock', 'cage', 'crown', 'bottle', 'megaphone'];
 const KEEPER_NAMES = ['Gold', 'Voss', 'Pike', 'Hale', 'Flint', 'Grubb', 'Sable', 'Quill', 'Buck', 'Moss', 'Dunn'];
 
 // Shared staging. Coordinates are [x, z] on the plaza; the roof is y 3.83.
@@ -81,19 +90,28 @@ export function generateStory(seed = 7) {
     () => loudStory(rng, pick, { heroName, keeperName }),
     () => wordStory(rng, pick, { heroName, keeperName }),
     () => shareStory(rng, pick, { heroName, keeperName }),
+    () => wealthStory(rng, pick, { heroName, keeperName }),
+    () => lavaStory(rng, pick, { heroName, keeperName }),
+    () => giantsStory(rng, pick, { heroName, keeperName }),
   ])();
 
+  if (family.castExtra) Object.assign(cast, family.castExtra);
+
   const ENV_BY_FAMILY = {
-    ground: { theme: 'plaza', lighting: 'morning' },
-    loud: { theme: 'festival', lighting: 'noon' },
-    word: { theme: 'dusk', lighting: 'dusk' },
-    share: { theme: 'market', lighting: 'afternoon' },
+    ground: { theme: 'plaza', lighting: 'morning', groundMode: 'paving' },
+    loud: { theme: 'festival', lighting: 'noon', groundMode: 'paving' },
+    word: { theme: 'dusk', lighting: 'dusk', groundMode: 'paving' },
+    share: { theme: 'market', lighting: 'afternoon', groundMode: 'paving' },
+    wealth: { theme: 'tower', lighting: 'morning', groundMode: 'paving' },
+    lava: { theme: 'plaza', lighting: 'noon', groundMode: 'paving' },
+    giants: { theme: 'plaza', lighting: 'morning', groundMode: 'paving' },
   };
 
   return {
     title: family.title,
     family: family.id,
-    env: ENV_BY_FAMILY[family.id] || { theme: 'plaza', lighting: 'morning' },
+    env: ENV_BY_FAMILY[family.id] || { theme: 'plaza', lighting: 'morning', groundMode: 'paving' },
+    models: family.models || [],
     seed,
     fps: 30,
     voice: {
@@ -667,6 +685,262 @@ function shareStory(rng, pick, { heroName, keeperName }) {
         line: pick(['He just is not invited.', 'Just not with him.']),
         cam: closeUp('hero'),
         cast: { hero },
+      },
+    ],
+  };
+}
+
+function wealthStory(rng, pick, { heroName, keeperName }) {
+  const hero = { at: HERO_SPOT, yaw: 0, face: 'grin' };
+  const keeper = { at: KEEPER_SPOT, yaw: 0, face: 'smug' };
+  const crowd = {
+    crowd1: { at: [-2.4, 1.2], yaw: 0, face: 'shock' },
+    crowd2: { at: [0.2, 1.6], yaw: 0, face: 'flat' },
+  };
+  return {
+    id: 'wealth',
+    title: `High Rise ${keeperName}`,
+    shots: [
+      {
+        line: 'In this town, the richer you are, the higher your house sits.',
+        cam: gate,
+        cast: { keeper: { ...keeper, anim: 'laugh' }, ...crowd },
+      },
+      {
+        line: 'Poor kids like me live down in tiny wooden boxes.',
+        cam: medium('hero'),
+        cast: { hero: { ...hero, face: 'flat', anim: 'shrug' } },
+        props: { shack: { from: [2.8, 0, 2.2], at: [2.8, 0, 2.2], show: true } },
+      },
+      {
+        line: `${keeperName} kept stacking floors until his tower touched the clouds.`,
+        cam: { type: 'wide', at: [-2.5, 4.5, 11.5], target: [-6.5, 9.0, -3.5], fov: 56 },
+        cast: { keeper: { ...keeper, anim: 'wave' } },
+        props: { tower_block: { from: [-4.2, 6.0, -2.5], at: [-4.2, 6.0, -2.5], show: true } },
+      },
+      {
+        line: 'He laughed down at everyone from way up top.',
+        cam: crashZoomOrClose(keeper, 'keeper'),
+        cast: { keeper: { ...keeper, anim: 'laugh', face: 'smug' } },
+      },
+      {
+        line: 'Then one morning, the bank checked his golden coins.',
+        cam: square,
+        cast: { hero: { ...hero, face: 'grin' }, ...crowd },
+        props: { money_stack: { from: [0, 0.2, 1.4], at: [0, 0.2, 1.4], show: true } },
+      },
+      {
+        line: 'He owed everyone in town twice what he owned.',
+        cam: facing,
+        cast: { keeper: { ...FACING_KEEPER, face: 'shock' }, hero: { ...FACING_HERO, face: 'grin' } },
+      },
+      {
+        line: 'Suddenly, a brand new golden mansion dropped straight from the sky!',
+        cam: { type: 'wide', at: [1.5, 2.5, 11.2], target: [0.5, 2.6, 1.5], fov: 56, shake: true },
+        cast: { hero: { ...hero, anim: 'cheer' }, ...crowd },
+        props: { mansion: { from: [0.5, 9.5, 0.8], at: [0.5, 0, 0.8], fall: true, show: true } },
+      },
+      {
+        line: 'It landed right in front of me with my name on the gate.',
+        cam: medium('hero'),
+        cast: { hero: { ...hero, anim: 'clap', face: 'grin' } },
+        props: { mansion: { at: [0.5, 0, 0.8], show: true } },
+      },
+      {
+        line: `And ${keeperName} got moved straight into my old wooden shack.`,
+        cam: orbit('keeper'),
+        cast: { keeper: { ...keeper, face: 'cry', anim: 'cry' } },
+        props: { shack: { from: [-1.5, 0, -3.4], at: [-1.5, 0, -3.4], show: true } },
+      },
+      {
+        line: 'Now the whole town gets a fair floor.',
+        cam: { type: 'pullback', a: 'hero', at: [0.8, 4.4, 9.8], target: [0, 2.1, -6.5], fov: 54 },
+        cast: {
+          hero: { ...hero, anim: 'cheer' },
+          crowd1: { at: [-2.4, 1.2], yaw: 0, anim: 'clap', face: 'smile' },
+          crowd2: { at: [0.2, 1.6], yaw: 0, anim: 'cheer', face: 'grin' },
+        },
+      },
+      {
+        line: 'Except the guy who still owes rent.',
+        cam: closeUp('keeper'),
+        cast: { keeper: { ...keeper, face: 'flat', anim: 'shrug' } },
+      },
+    ],
+  };
+}
+
+function crashZoomOrClose(spec, who) {
+  return { type: 'crashzoom', a: who, fov: 36 };
+}
+
+function lavaStory(rng, pick, { heroName, keeperName }) {
+  const hero = { at: HERO_SPOT, yaw: 0, face: 'grin' };
+  const keeper = { at: KEEPER_SPOT, yaw: 0, face: 'shock' };
+  return {
+    id: 'lava',
+    title: 'Tuesday Lava Rule',
+    shots: [
+      {
+        line: 'In this town, every Tuesday at noon, the floor turns into lava.',
+        cam: gate,
+        cast: { keeper: { ...keeper, anim: 'point', face: 'shock' }, crowd1: { at: [-2.4, 1.2], yaw: 0, anim: 'cower' } },
+        props: { clock: { from: [0, 2.4, -2.4], at: [0, 2.4, -2.4], show: true } },
+      },
+      {
+        line: 'One second before twelve, everyone climbs up onto a roof.',
+        cam: roofCam,
+        cast: {
+          crowd1: { at: [6.8, -0.5], yFrom: 0, y0: ROOF, yaw: -20, anim: 'climb', face: 'shock' },
+          crowd2: { at: [8.4, -1.2], yFrom: 0, y0: ROOF, yaw: 15, anim: 'cower', face: 'shock' },
+        },
+      },
+      {
+        line: 'BONG! The stone square instantly turns bubbling orange!',
+        cam: { type: 'wide', at: [0.6, 4.2, 10.2], target: [0, 1.2, -1], fov: 56, shake: true },
+        env: { groundMode: 'lava', lighting: 'redalert' },
+        cast: {
+          keeper: { at: [7.6, 0.2], y0: ROOF, yaw: 0, anim: 'cower', face: 'shock' },
+          crowd1: { at: [6.4, -0.8], y0: ROOF, yaw: 0, anim: 'cower', face: 'shock' },
+        },
+      },
+      {
+        line: 'Nobody has touched the ground on Tuesday for ten whole years.',
+        cam: closeUp('keeper'),
+        env: { groundMode: 'lava', lighting: 'redalert' },
+        cast: { keeper: { at: [7.6, 0.2], y0: ROOF, yaw: 0, anim: 'point', face: 'angry' } },
+      },
+      {
+        line: 'Then I walked into town carrying a giant lunch.',
+        cam: square,
+        env: { groundMode: 'lava', lighting: 'redalert' },
+        cast: { hero: { from: [2.8, 6.2], at: [0.4, 2.0], yaw: 0, anim: 'walk', face: 'smile' } },
+        props: { sandwich: { from: [0.6, 1.4, 2.5], at: [0.6, 1.4, 2.5], show: true } },
+      },
+      {
+        line: `${keeperName} screamed at me from the roof to run!`,
+        cam: { type: 'low', a: 'keeper', fov: 44 },
+        env: { groundMode: 'lava', lighting: 'redalert' },
+        cast: { keeper: { at: [7.6, 0.2], y0: ROOF, yaw: -20, anim: 'wave', face: 'shock' } },
+      },
+      {
+        line: 'Instead, I sat right down on the glowing floor and took a bite.',
+        cam: medium('hero'),
+        env: { groundMode: 'lava', lighting: 'redalert' },
+        cast: { hero: { at: [0.4, 2.0], yaw: 0, anim: 'eat', face: 'smile' } },
+        props: { sandwich: { from: [0.4, 1.4, 2.4], at: [0.4, 1.4, 2.4], show: true } },
+      },
+      {
+        line: 'Wait. Why did nothing burn?',
+        cam: crashZoomOrClose(keeper, 'keeper'),
+        env: { groundMode: 'lava', lighting: 'redalert' },
+        cast: { keeper: { at: [7.6, 0.2], y0: ROOF, yaw: 0, anim: 'shrug', face: 'shock' } },
+      },
+      {
+        line: 'Because the mayor just painted the plaza orange ten years ago!',
+        cam: orbit('hero'),
+        env: { groundMode: 'paving', lighting: 'morning' },
+        cast: { hero: { at: [0.4, 2.0], yaw: 0, anim: 'laugh', face: 'grin' } },
+      },
+      {
+        line: 'Everyone climbed down cheering, and Tuesday became sandwich day.',
+        cam: { type: 'pullback', a: 'hero', at: [0.6, 3.8, 10.4], target: [0, 1.8, -4.5], fov: 54 },
+        env: { groundMode: 'paving', lighting: 'morning' },
+        cast: {
+          hero: { at: [0.4, 2.0], yaw: 0, anim: 'cheer', face: 'grin' },
+          crowd1: { at: [-2.2, 1.5], yFrom: 2.0, y0: 0, yaw: 0, anim: 'clap', face: 'smile' },
+          crowd2: { at: [2.4, 1.4], yFrom: 2.0, y0: 0, yaw: 0, anim: 'cheer', face: 'smile' },
+        },
+        props: { sandwich: { at: [0.4, 1.5, 2.4], scaleFrom: 1, scale: 1.8, show: true } },
+      },
+    ],
+  };
+}
+
+function giantsStory(rng, pick, { heroName, keeperName }) {
+  const hero = { at: HERO_SPOT, yaw: 0, face: 'shock' };
+  const keeper = { at: KEEPER_SPOT, yaw: 0, face: 'smug' };
+  return {
+    id: 'giants',
+    title: 'The Giant Baby',
+    castExtra: {
+      baby: {
+        skin: '#f6c9a0',
+        shirt: '#60a5fa',
+        pants: '#bfdbfe',
+        hair: '#e8b53a',
+        hairStyle: 'baby_curl',
+        face: 'smile',
+        height: 2.5,
+      },
+    },
+    shots: [
+      {
+        line: 'In this town, every baby is born three times taller than adults.',
+        cam: gate,
+        cast: {
+          baby: { at: [-0.2, -1.0], yaw: 0, anim: 'wave', face: 'smile' },
+          crowd1: { at: [-2.8, 1.2], yaw: 20, anim: 'cower', face: 'shock' },
+        },
+      },
+      {
+        line: 'When they cry, the whole street shakes like an earthquake!',
+        cam: { type: 'low', a: 'baby', fov: 46, shake: true },
+        cast: { baby: { at: [-0.2, -1.0], yaw: 0, anim: 'cry', face: 'angry' } },
+      },
+      {
+        line: `${keeperName} locked the playground because he hated the noise.`,
+        cam: medium('keeper'),
+        cast: { keeper: { ...keeper, anim: 'point', face: 'angry' } },
+        props: { cage: { from: [1.6, 0, 1.6], at: [1.6, 0, 1.6], show: true } },
+      },
+      {
+        line: 'That made the giant baby cry even louder!',
+        cam: crashZoomOrClose({}, 'baby'),
+        cast: {
+          baby: { at: [-0.2, -1.0], yaw: 0, anim: 'cry', face: 'shock' },
+          keeper: { ...keeper, anim: 'cower', face: 'shock' },
+        },
+      },
+      {
+        line: 'Everyone tried shouting, begging, and hiding in their houses.',
+        cam: square,
+        cast: {
+          crowd1: { at: [-2.4, 1.4], yaw: 0, anim: 'cower', face: 'shock' },
+          crowd2: { at: [2.2, 1.4], yaw: 0, anim: 'cower', face: 'shock' },
+        },
+      },
+      {
+        line: 'So I rolled out one giant bottle of warm milk.',
+        cam: medium('hero'),
+        cast: { hero: { from: [2.8, 4.5], at: [1.4, 2.2], yaw: -35, anim: 'walk', face: 'grin' } },
+        props: { bottle: { from: [1.0, 0, 1.4], at: [1.0, 0, 1.4], scale: 1.5, show: true } },
+      },
+      {
+        line: 'The giant baby grabbed it and started laughing immediately!',
+        cam: { type: 'two', a: 'baby', b: 'hero', dist: 8.6, fov: 50 },
+        cast: {
+          baby: { at: [-0.5, -0.5], yaw: 20, anim: 'laugh', face: 'grin' },
+          hero: { at: [1.6, 1.8], yaw: -155, anim: 'clap', face: 'grin' },
+        },
+        props: { bottle: { at: [0.2, 0.2, 0.2], scale: 1.4, show: true } },
+      },
+      {
+        line: `Then the baby sneezed and blew ${keeperName} straight into the cage!`,
+        cam: { type: 'wide', at: [0.5, 2.6, 10.6], target: [0, 1.8, -0.5], fov: 54, shake: true },
+        cast: {
+          baby: { at: [-0.5, -0.5], yaw: 0, anim: 'laugh', face: 'grin' },
+          keeper: { from: [-1.5, -1.6], at: [1.6, 0.4], yaw: 0, anim: 'collapse', face: 'shock' },
+        },
+        props: { cage: { at: [1.6, 0, 0.4], show: true } },
+      },
+      {
+        line: 'Now the giant baby guards the town park for free.',
+        cam: { type: 'pullback', a: 'baby', at: [0.8, 4.5, 11.0], target: [0, 2.2, -3.5], fov: 54 },
+        cast: {
+          baby: { at: [-0.5, -0.5], yaw: 0, anim: 'cheer', face: 'smile' },
+          hero: { at: [2.2, 2.2], yaw: 0, anim: 'wave', face: 'grin' },
+        },
       },
     ],
   };

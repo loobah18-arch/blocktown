@@ -7,7 +7,7 @@ import { makeMusic } from './music.mjs';
 import { renderFrames } from './render.mjs';
 import { mixAudio } from './mux.mjs';
 import { makeSfx } from './sfx.mjs';
-import { generateStory } from './storygen.mjs';
+import { generateStoryAsync } from './ai_story.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -25,13 +25,16 @@ const stills = flag('stills');
 const limit = flag('limit') ? Number(flag('limit')) : undefined;
 const outArg = flag('out');
 const withMusic = !flag('no-music');
+const topicArg = typeof flag('topic') === 'string' ? flag('topic') : (process.env.TOPIC || '');
+const aiMode = typeof flag('ai') === 'string' ? flag('ai') : (process.env.AI_MODE || 'auto');
 
 const story = storyPath === 'auto'
-  ? (() => {
+  ? await (async () => {
       const seedFlag = flag('seed');
       const seed = typeof seedFlag === 'string' ? Number(seedFlag) : Number(process.env.GITHUB_RUN_ID) || Date.now() % 1000000;
-      const invented = generateStory(seed);
-      console.log(`story: invented "${invented.title}" (${invented.family}) from seed ${seed}`);
+      const invented = await generateStoryAsync({ seed, topic: topicArg, mode: aiMode });
+      const via = invented.aiProvider ? `ai:${invented.aiProvider}` : invented.family;
+      console.log(`story: invented "${invented.title}" (${via}) from seed ${seed}`);
       return invented;
     })()
   : JSON.parse(fs.readFileSync(path.resolve(ROOT, storyPath), 'utf8'));

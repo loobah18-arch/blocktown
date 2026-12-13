@@ -57,17 +57,27 @@ window.studio = {
     const amb = new THREE.AmbientLight('#ffffff', 0.28);
     scene.add(amb);
 
-    const lightPreset = {
+    const lightPresets = {
       morning:   { sun: '#fff1d6', sunI: 2.0, sunPos: [10, 16, 12], hemi: 1.0, amb: 0.28 },
       noon:      { sun: '#fff6e0', sunI: 2.3, sunPos: [6, 26, 8], hemi: 1.05, amb: 0.3 },
       afternoon: { sun: '#ffecca', sunI: 2.05, sunPos: [16, 18, 10], hemi: 0.95, amb: 0.26 },
       dusk:      { sun: '#ffb37a', sunI: 1.55, sunPos: [18, 8, 12], hemi: 0.75, amb: 0.2 },
-    }[story.env?.lighting] || {};
-    if (lightPreset.sun) {
-      sun.color.set(lightPreset.sun); sun.intensity = lightPreset.sunI; sun.position.set(...lightPreset.sunPos);
-      hemi.intensity = lightPreset.hemi; amb.intensity = lightPreset.amb;
-    }
-    S.town = buildTown(scene, story.seed || 7, story.env?.theme || 'plaza', lightPreset);
+      night:     { sun: '#9cb8ff', sunI: 1.05, sunPos: [-10, 16, 10], hemi: 0.55, amb: 0.28 },
+      space:     { sun: '#dbe8ff', sunI: 1.35, sunPos: [12, 20, 10], hemi: 0.5, amb: 0.25 },
+      redalert:  { sun: '#ff8a5b', sunI: 1.8, sunPos: [10, 14, 10], hemi: 0.7, amb: 0.3 },
+    };
+    const applyLighting = (name) => {
+      const lp = lightPresets[name] || lightPresets.morning;
+      sun.color.set(lp.sun); sun.intensity = lp.sunI; sun.position.set(...lp.sunPos);
+      hemi.intensity = lp.hemi; amb.intensity = lp.amb;
+    };
+    S.applyLighting = applyLighting;
+    applyLighting(story.env?.lighting);
+    S.town = buildTown(scene, story.seed || 7, story.env?.theme || 'plaza', lightPresets[story.env?.lighting] || {}, {
+      groundMode: story.env?.groundMode || 'paving',
+      lighting: story.env?.lighting || 'morning',
+      models: story.models || [],
+    });
 
     S.actors = {};
     const blob = discTexture();
@@ -86,7 +96,7 @@ window.studio = {
       scene.add(shadow);
       let ph = 0;
       for (const ch of name) ph = (ph * 31 + ch.charCodeAt(0)) % 997;
-      S.actors[name] = { ...av, holder, shadow, h: av.height, y0: 0, yaw: 0, x: 0, z: 0, phaseOff: (ph % 100) / 10 };
+      S.actors[name] = { ...av, holder, shadow, baseH: av.height, h: av.height, y0: 0, yaw: 0, x: 0, z: 0, phaseOff: (ph % 100) / 10 };
     }
 
     // one-shot particle bursts (dust / confetti / shock rings), pixelfx-style
@@ -131,9 +141,12 @@ window.studio = {
     return true;
   },
 
-  frame(t) {
+  frame(t, format = 'png') {
     const { tl, actors, scene, camera, renderer, captions } = S;
     const shot = shotAt(t);
+    const activeEnv = shot.env || S.story.env || {};
+    S.town.setEnv(activeEnv);
+    S.applyLighting(activeEnv.lighting || S.story.env?.lighting || 'morning');
     applyShot(shot, t, actors);
     S.town.update(t);
     updateFX(t);
@@ -176,7 +189,9 @@ window.studio = {
     renderer.autoClear = true;
 
     void tl;
-    return renderer.domElement.toDataURL('image/png');
+    return format === 'jpeg'
+      ? renderer.domElement.toDataURL('image/jpeg', 0.94)
+      : renderer.domElement.toDataURL('image/png');
   },
 };
 
@@ -195,8 +210,8 @@ function collectBursts(tl) {
     for (const s of Object.values(shot.cast || {})) {
       const to = s.to || s.at;
       if (!to) continue;
-      if (s.anim === 'cheer') out.push({ type: 'confetti', t0: shot.start + 0.2, x: to[0], y: (s.y0 || 0) + 2.1, z: to[1] });
-      if (s.anim === 'cower' && shot.cam?.shake) out.push({ type: 'ring', t0: shot.start + shot.duration * 0.5, x: to[0], y: (s.y0 || 0) + 0.06, z: to[1] });
+      if (s.anim === 'cheer' || s.anim === 'clap') out.push({ type: 'confetti', t0: shot.start + 0.2, x: to[0], y: (s.y0 || 0) + 2.1, z: to[1] });
+      if ((s.anim === 'cower' || s.anim === 'collapse') && shot.cam?.shake) out.push({ type: 'ring', t0: shot.start + shot.duration * 0.5, x: to[0], y: (s.y0 || 0) + 0.06, z: to[1] });
     }
   }
   return out;
@@ -283,7 +298,10 @@ function applyShot(shot, t, actors) {
     const z = lerp(s.from[1], s.to[1], e);
     const dist = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]);
     const jump = s.jump ? Math.sin(k * Math.PI) * 0.85 : 0;
-    const y0 = (s.y0 || 0) + jump;
+    const y0 = lerp(s.yFrom ?? (s.y0 || 0), s.y0 || 0, e) + jump;
+    const sc = lerp(s.scaleFrom ?? 1, s.scale ?? 1, e);
+    a.holder.scale.setScalar(sc);
+    a.h = a.baseH * sc;
     a.holder.position.set(x, y0, z);
     const yaw = lerpAngle(s.yawFrom, s.yawTo, e);
     a.holder.rotation.y = yaw;
@@ -314,6 +332,8 @@ function applyShot(shot, t, actors) {
       lerp(p.from[1], p.to[1], tt),
       lerp(p.from[2], p.to[2], tt)
     );
+    const ps = lerp(p.scaleFrom ?? 1, p.scale ?? 1, tt);
+    obj.scale.multiplyScalar(ps);
     if (p.spin) obj.rotation.set(k * p.spin * 3, k * p.spin * 2, k * p.spin * 5);
     else if (p.rot) obj.rotation.set(p.rot[0], p.rot[1], p.rot[2]);
   }

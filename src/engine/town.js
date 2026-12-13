@@ -1,33 +1,79 @@
 import * as THREE from 'three';
 import { box, prism, signTexture, canvasTexture, skyTexture, mulberry32, lerp } from './util.js';
+import { createBuiltinProps } from './props.js';
 
 const PASTEL = ['#ffe0a8', '#bfe4bb', '#ffccb3', '#d6c9f0', '#f5f1e2', '#b9e0f0', '#ffd2dd'];
 const ROOFS = ['#b9503a', '#7f4530', '#3a6280', '#6d5280', '#a84a35'];
 
 const ROOF_HOUSE = { x: 7.8, z: -1, w: 6, h: 3.55, d: 6 };
 
-export function buildTown(scene, seed = 7, theme = 'plaza', preset = {}) {
+function makeSky(mode) {
+  if (mode === 'dusk') {
+    return canvasTexture(64, 512, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#6673b8');
+      g.addColorStop(0.55, '#c97e7a');
+      g.addColorStop(0.8, '#f2a56b');
+      g.addColorStop(1, '#ffd9a3');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+  }
+  if (mode === 'night' || mode === 'space') {
+    return canvasTexture(256, 512, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, mode === 'space' ? '#040612' : '#0b1026');
+      g.addColorStop(0.7, mode === 'space' ? '#101836' : '#1b264f');
+      g.addColorStop(1, mode === 'space' ? '#1d2754' : '#2e3b68');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      const rng = mulberry32(mode === 'space' ? 99 : 42);
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < (mode === 'space' ? 160 : 75); i++) {
+        const r = 0.8 + rng() * 1.8;
+        ctx.globalAlpha = 0.4 + rng() * 0.6;
+        ctx.beginPath();
+        ctx.arc(rng() * w, rng() * h * 0.78, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    });
+  }
+  if (mode === 'redalert') {
+    return canvasTexture(64, 512, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#4f1116');
+      g.addColorStop(0.55, '#a82b1d');
+      g.addColorStop(1, '#ff7b3b');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+  }
+  return skyTexture();
+}
+
+export function buildTown(scene, seed = 7, theme = 'plaza', preset = {}, envOpts = {}) {
   const rng = mulberry32(seed);
   const root = new THREE.Group();
   scene.add(root);
 
-  scene.background = theme === 'dusk'
-    ? canvasTexture(64, 512, (ctx, w, h) => {
-        const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, '#6673b8');
-        g.addColorStop(0.55, '#c97e7a');
-        g.addColorStop(0.8, '#f2a56b');
-        g.addColorStop(1, '#ffd9a3');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
-      })
-    : skyTexture();
+  const skies = {
+    default: makeSky('morning'),
+    dusk: makeSky('dusk'),
+    night: makeSky('night'),
+    space: makeSky('space'),
+    redalert: makeSky('redalert'),
+  };
+  const pickSky = (l, th) => {
+    if (l === 'night' || l === 'space' || l === 'redalert' || l === 'dusk') return skies[l];
+    if (th === 'dusk') return skies.dusk;
+    return skies.default;
+  };
+  scene.background = pickSky(envOpts.lighting, theme);
 
   // --- ground -------------------------------------------------------------
-  const grass = new THREE.Mesh(
-    new THREE.PlaneGeometry(300, 300),
-    new THREE.MeshLambertMaterial({ color: '#79b457' })
-  );
+  const grassMat = new THREE.MeshLambertMaterial({ color: '#79b457' });
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), grassMat);
   grass.rotation.x = -Math.PI / 2;
   grass.receiveShadow = true;
   root.add(grass);
@@ -48,13 +94,54 @@ export function buildTown(scene, seed = 7, theme = 'plaza', preset = {}) {
   });
   paving.wrapS = paving.wrapT = THREE.RepeatWrapping;
   paving.repeat.set(6, 5);
-  const plaza = new THREE.Mesh(new THREE.PlaneGeometry(26, 20), new THREE.MeshLambertMaterial({ map: paving }));
+  const plazaMat = new THREE.MeshLambertMaterial({ map: paving });
+  const plaza = new THREE.Mesh(new THREE.PlaneGeometry(26, 20), plazaMat);
   plaza.rotation.x = -Math.PI / 2;
   plaza.position.set(0, 0.01, -2);
   plaza.receiveShadow = true;
   root.add(plaza);
 
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(110, 9), new THREE.MeshLambertMaterial({ color: '#4f525b' }));
+  const lavaTex = canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#ff4d00';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 48; i++) {
+      ctx.fillStyle = i % 3 === 0 ? '#ffcc33' : '#7a190a';
+      ctx.beginPath();
+      ctx.ellipse(rng() * w, rng() * h, 10 + rng() * 24, 6 + rng() * 14, rng() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  lavaTex.wrapS = lavaTex.wrapT = THREE.RepeatWrapping;
+  lavaTex.repeat.set(16, 16);
+  const lavaMat = new THREE.MeshStandardMaterial({
+    map: lavaTex,
+    emissive: new THREE.Color('#ff5500'),
+    emissiveMap: lavaTex,
+    emissiveIntensity: 0.9,
+    roughness: 0.65,
+  });
+  const lavaOverlay = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), lavaMat);
+  lavaOverlay.rotation.x = -Math.PI / 2;
+  lavaOverlay.position.y = 0.055;
+  lavaOverlay.visible = false;
+  root.add(lavaOverlay);
+
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: '#2d8be6',
+    emissive: '#0c3a6e',
+    emissiveIntensity: 0.35,
+    roughness: 0.25,
+    transparent: true,
+    opacity: 0.88,
+  });
+  const waterOverlay = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), waterMat);
+  waterOverlay.rotation.x = -Math.PI / 2;
+  waterOverlay.position.y = 0.08;
+  waterOverlay.visible = false;
+  root.add(waterOverlay);
+
+  const roadMat = new THREE.MeshLambertMaterial({ color: '#4f525b' });
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(110, 9), roadMat);
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0.02, -13.5);
   road.receiveShadow = true;
@@ -327,6 +414,30 @@ export function buildTown(scene, seed = 7, theme = 'plaza', preset = {}) {
     bulbString(-4.1, 5.5, -9.8, 4.1, 5.5, -9.8, 0.45, 9);
     bulbString(-5, 4.7, -4.6, 5, 4.7, -4.6, 0.45, 11);
     crates(-5.8, -5.2);
+  } else if (theme === 'tower') {
+    // Rich stacked mansion tower on the left + tiny wooden shacks on the right
+    for (let lvl = 0; lvl < 6; lvl++) {
+      const y = lvl * 2.8;
+      const towerUnit = new THREE.Group();
+      towerUnit.position.set(-10.5, y, -3.5);
+      towerUnit.add(box(5.6, 2.7, 5.4, lvl % 2 ? '#fff4d4' : '#f9e3a4', 0, 1.35, 0));
+      towerUnit.add(box(5.9, 0.22, 5.7, '#e2a929', 0, 2.7, 0));
+      for (const wx of [-1.4, 0, 1.4]) {
+        towerUnit.add(box(0.85, 1.0, 0.08, '#8be0ff', wx, 1.45, 2.72));
+      }
+      root.add(towerUnit);
+    }
+    crates(6.2, -5.4);
+  } else if (theme === 'shacks') {
+    for (const [sx, sz] of [[-5.6, 1.5], [-6.8, -2.5], [5.8, 1.8]]) {
+      const s = new THREE.Group();
+      s.position.set(sx, 0, sz);
+      s.add(box(2.0, 1.5, 1.8, '#9c6e46', 0, 0.75, 0));
+      const rf = prism(2.2, 0.7, 2.0, '#6e492e');
+      rf.position.y = 1.5;
+      s.add(rf);
+      root.add(s);
+    }
   } else {
     crates(-6.0, 3.4);
     crates(6.2, -5.4);
@@ -382,42 +493,59 @@ export function buildTown(scene, seed = 7, theme = 'plaza', preset = {}) {
   }
 
   // --- story props --------------------------------------------------------
-  const props = {};
-
-  const tile = box(0.75, 0.16, 0.6, '#b5563f', RH.x - 0.6, RH.h + 0.4, RH.z + 2.4);
-  root.add(tile);
-  props.tile = tile;
-
-  const chest = new THREE.Group();
-  const goldMat = new THREE.MeshLambertMaterial({ color: '#f2b632', emissive: '#7a5200', emissiveIntensity: 0.25 });
-  chest.add(box(1.2, 0.75, 0.9, '#f2b632', 0, 0.38, 0, { material: goldMat }));
-  chest.add(box(1.26, 0.18, 0.96, '#ffd25e', 0, 0.81, 0));
-  chest.add(box(0.15, 0.9, 0.94, '#c98f1a', 0, 0.46, 0, { cast: false }));
-  chest.scale.setScalar(0.78);
-  chest.position.set(1.5, 0, 4.2);
-  chest.visible = false;
-  root.add(chest);
-  props.chest = chest;
-
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), new THREE.MeshLambertMaterial({ color: '#e8474b' }));
-  ball.position.set(-1.5, 1.1, 3.2);
-  ball.castShadow = true;
-  ball.visible = false;
-  root.add(ball);
-  props.ball = ball;
+  const props = createBuiltinProps(RH, envOpts.models || []);
+  for (const obj of Object.values(props)) root.add(obj);
 
   const defaults = {};
   for (const [name, obj] of Object.entries(props)) {
-    defaults[name] = { p: obj.position.clone(), r: obj.rotation.clone(), show: obj.visible };
+    defaults[name] = {
+      p: obj.position.clone(),
+      r: obj.rotation.clone(),
+      s: obj.scale.clone(),
+      show: obj.visible,
+    };
   }
 
   function resetProps() {
     for (const [name, obj] of Object.entries(props)) {
       obj.position.copy(defaults[name].p);
       obj.rotation.copy(defaults[name].r);
+      obj.scale.copy(defaults[name].s);
       obj.visible = defaults[name].show;
     }
   }
+
+  let curGround = envOpts.groundMode || 'paving';
+  let curLighting = envOpts.lighting || 'morning';
+  function applyGround(mode) {
+    curGround = mode || 'paving';
+    lavaOverlay.visible = curGround === 'lava';
+    waterOverlay.visible = curGround === 'water';
+    if (curGround === 'gold') {
+      grassMat.color.set('#d4a72c');
+      plazaMat.color.set('#ffd95e');
+      plazaMat.map = null;
+    } else if (curGround === 'void') {
+      grassMat.color.set('#14192e');
+      plazaMat.color.set('#222a4a');
+      plazaMat.map = null;
+    } else {
+      grassMat.color.set('#79b457');
+      plazaMat.color.set('#ffffff');
+      plazaMat.map = paving;
+    }
+    plazaMat.needsUpdate = true;
+  }
+  function setEnv(next = {}) {
+    const gm = next.groundMode || envOpts.groundMode || 'paving';
+    const lt = next.lighting || envOpts.lighting || 'morning';
+    if (gm !== curGround) applyGround(gm);
+    if (lt !== curLighting) {
+      curLighting = lt;
+      scene.background = pickSky(lt, theme);
+    }
+  }
+  applyGround(curGround);
 
   function update(t) {
     for (const c of clouds) {
@@ -434,7 +562,15 @@ export function buildTown(scene, seed = 7, theme = 'plaza', preset = {}) {
       const flap = 0.55 + Math.sin(t * 9 + u.ph) * 0.5;
       for (const w of u.wings) w.piv.rotation.z = w.s * flap;
     }
+    if (lavaOverlay.visible) {
+      lavaTex.offset.x = t * 0.04;
+      lavaTex.offset.y = Math.sin(t * 0.5) * 0.02;
+      lavaMat.emissiveIntensity = 0.8 + Math.sin(t * 4) * 0.25;
+    }
+    if (waterOverlay.visible) {
+      waterOverlay.position.y = 0.08 + Math.sin(t * 2.4) * 0.025;
+    }
   }
 
-  return { root, props, resetProps, update, roof: RH };
+  return { root, props, resetProps, update, setEnv, roof: RH };
 }

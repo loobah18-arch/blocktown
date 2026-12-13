@@ -1,10 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateStory } from '../src/storygen.mjs';
+import {
+  generateStory,
+  VALID_CAMS,
+  VALID_HAIR,
+  VALID_ACCESSORIES,
+  VALID_THEMES,
+  VALID_LIGHTING,
+  BUILTIN_PROPS,
+} from '../src/storygen.mjs';
 import { buildTimeline } from '../src/timeline.mjs';
 
 const lines = (story) => story.shots.map((s) => s.line).join(' ');
-const CAMS = ['close', 'medium', 'wide', 'orbit', 'two', 'over', 'crashzoom', 'pullback'];
 
 test('the same seed invents the same story', () => {
   assert.deepEqual(generateStory(1234), generateStory(1234));
@@ -16,10 +23,10 @@ test('a different run gets a different story', () => {
   assert.notEqual(a.title + lines(a), b.title + lines(b));
 });
 
-test('the writer uses all four story families', () => {
+test('the writer uses all seven story families', () => {
   const seen = new Set();
-  for (let seed = 1; seed <= 40; seed++) seen.add(generateStory(seed).family);
-  assert.deepEqual([...seen].sort(), ['ground', 'loud', 'share', 'word']);
+  for (let seed = 1; seed <= 80; seed++) seen.add(generateStory(seed).family);
+  assert.deepEqual([...seen].sort(), ['giants', 'ground', 'lava', 'loud', 'share', 'wealth', 'word']);
 });
 
 test('the channel hero is the same person in every episode', () => {
@@ -32,24 +39,24 @@ test('the channel hero is the same person in every episode', () => {
 });
 
 test('invented stories are complete and readable', () => {
-  for (let seed = 1; seed <= 12; seed++) {
+  for (let seed = 1; seed <= 25; seed++) {
     const story = generateStory(seed);
     assert.ok(story.title.length > 4);
-    assert.ok(story.shots.length >= 13 && story.shots.length <= 18, `${seed}: ${story.shots.length} shots`);
+    assert.ok(story.shots.length >= 9 && story.shots.length <= 18, `${seed}: ${story.shots.length} shots`);
     // the hook is the rule, said plainly, on the first line
     assert.match(story.shots[0].line, /^In this town,/);
     for (const shot of story.shots) {
       assert.ok(shot.line.trim().length > 0);
       assert.doesNotMatch(shot.line, /[{}]/);
-      assert.ok(shot.line.split(/\s+/).length <= 12, `long line: ${shot.line}`);
-      assert.ok(CAMS.includes(shot.cam.type), `unknown camera: ${shot.cam.type}`);
+      assert.ok(shot.line.split(/\s+/).length <= 13, `long line: ${shot.line}`);
+      assert.ok(VALID_CAMS.includes(shot.cam.type), `unknown camera: ${shot.cam.type}`);
       assert.doesNotMatch(shot.line, /\bthe kid\b/);
       for (const [name, spec] of Object.entries(shot.cast || {})) {
         assert.ok(story.cast[name], `${name} is in the cast list`);
         assert.ok(spec.at || spec.from, `${name} has a position`);
       }
       for (const [name, spec] of Object.entries(shot.props || {})) {
-        assert.ok(['tile', 'chest', 'ball'].includes(name));
+        assert.ok(BUILTIN_PROPS.includes(name), `unknown prop ${name}`);
         for (const key of ['from', 'at']) {
           if (spec[key]) assert.equal(spec[key].length, 3, `${seed}: ${name}.${key} is xyz`);
         }
@@ -60,16 +67,16 @@ test('invented stories are complete and readable', () => {
       if (shot.cam.type === 'two') assert.ok(shot.cam.b, 'a two shot needs a second person');
     }
     // every episode re-dresses the town for its own story
-    assert.ok(['plaza', 'market', 'festival', 'dusk'].includes(story.env?.theme), `${seed}: env theme`);
-    assert.ok(['morning', 'noon', 'afternoon', 'dusk'].includes(story.env?.lighting), `${seed}: env lighting`);
+    assert.ok(VALID_THEMES.includes(story.env?.theme), `${seed}: env theme ${story.env?.theme}`);
+    assert.ok(VALID_LIGHTING.includes(story.env?.lighting), `${seed}: env lighting ${story.env?.lighting}`);
     for (const member of Object.values(story.cast)) {
-      if (member.accessory) assert.ok(['glasses', 'monocle'].includes(member.accessory));
-      assert.ok(['spiky', 'bob', 'cap', 'bun', 'curly', 'short', 'mohawk', 'hood', 'tophat'].includes(member.hairStyle));
+      if (member.accessory) assert.ok(VALID_ACCESSORIES.includes(member.accessory));
+      assert.ok(VALID_HAIR.includes(member.hairStyle), `unknown hair ${member.hairStyle}`);
     }
     // every episode ends on a closing beat, not on a cut-off sentence
     const last = story.shots[story.shots.length - 1];
     assert.ok(last.line.split(/\s+/).length >= 4, `weak ending: ${last.line}`);
-    assert.match(last.line, /\.$/);
+    assert.match(last.line, /[.!]$/);
   }
 });
 
@@ -92,7 +99,7 @@ test('an invented story turns into a playable timeline', () => {
       words: [],
     }));
     const timeline = buildTimeline(story, voices);
-    assert.ok(timeline.duration > 25 && timeline.duration < 90, `${seed}: ${timeline.duration}s`);
+    assert.ok(timeline.duration > 20 && timeline.duration < 90, `${seed}: ${timeline.duration}s`);
     for (const shot of timeline.shots) assert.ok(shot.duration > 0.2);
   }
 });

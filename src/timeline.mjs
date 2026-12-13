@@ -110,8 +110,11 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
 
   const pos = {};
   const yaw = {};
+  const yPos = {};
+  const actorScale = {};
   for (const [name, at] of Object.entries(story.start || {})) pos[name] = at.slice();
   const propState = {};
+  const propScale = {};
 
   const shots = [];
   let clock = 0;
@@ -149,27 +152,42 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
       if (Math.hypot(to[0] - from[0], to[1] - from[1]) > 0.15) walks = true;
       const yawFrom = yaw[name] ?? deg(spec.yaw ?? 0);
       const yawTo = spec.yaw === undefined ? yawFrom : deg(spec.yaw);
+      const yTo = spec.y0 ?? 0;
+      const yFrom = spec.yFrom ?? (spec.y0 === undefined ? (yPos[name] ?? 0) : yTo);
+      if (Math.abs(yTo - yFrom) > 0.2) walks = true;
+      const sTo = spec.scale ?? 1;
+      const sFrom = spec.scaleFrom ?? (spec.scale === undefined ? (actorScale[name] ?? 1) : sTo);
+      if (Math.abs(sTo - sFrom) > 0.1) walks = true;
       cast[name] = {
         from,
         to,
         yawFrom,
         yawTo,
-        y0: spec.y0 ?? 0,
+        yFrom,
+        y0: yTo,
+        scaleFrom: sFrom,
+        scale: sTo,
         anim: spec.anim,
         face: spec.face,
         jump: !!spec.jump,
       };
       pos[name] = to;
       yaw[name] = yawTo;
+      yPos[name] = yTo;
+      actorScale[name] = sTo;
     }
 
     const props = {};
     let falls = false;
     for (const [name, spec] of Object.entries(shot.props || {})) {
       const prev = propState[name] || spec.from || spec.at || [0, 0, 0];
+      const psTo = spec.scale ?? 1;
+      const psFrom = spec.scaleFrom ?? (spec.scale === undefined ? (propScale[name] ?? 1) : psTo);
       props[name] = {
         from: (spec.from || prev).slice(),
         to: (spec.at || prev).slice(),
+        scaleFrom: psFrom,
+        scale: psTo,
         show: spec.show !== false,
         fall: !!spec.fall,
         spin: spec.spin || 0,
@@ -177,6 +195,7 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
       };
       if (props[name].fall) falls = true;
       propState[name] = props[name].to;
+      propScale[name] = psTo;
     }
 
     // A long line gets an extra angle. Walking, falling things and a visible
@@ -198,6 +217,7 @@ export function buildTimeline(story, voices, { preview = false } = {}) {
         duration: parts.length === 1 ? duration : b - from,
         end: b,
         cam: n === 0 ? baseCam : altCam(baseCam),
+        env: shot.env || null,
         cast,
         props,
         captions: captionsFor(partWords),

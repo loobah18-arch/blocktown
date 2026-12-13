@@ -73,7 +73,7 @@ export async function renderFrames({ story, timeline, outFile, root, limit, from
       const written = [];
       for (let i = 0; i < stills.length; i++) {
         const t = stills[i];
-        const dataUrl = await page.evaluate((tt) => window.studio.frame(tt), t);
+        const dataUrl = await page.evaluate((tt) => window.studio.frame(tt, 'png'), t);
         const file = path.join(root, 'out', `still-${String(i).padStart(2, '0')}-${t.toFixed(1)}s.png`);
         fs.writeFileSync(file, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'));
         written.push(file);
@@ -84,7 +84,7 @@ export async function renderFrames({ story, timeline, outFile, root, limit, from
 
     ff = spawn('ffmpeg', [
       '-y', '-v', 'error',
-      '-f', 'image2pipe', '-framerate', String(timeline.fps), '-c:v', 'png', '-i', 'pipe:0',
+      '-f', 'image2pipe', '-framerate', String(timeline.fps), '-c:v', 'mjpeg', '-i', 'pipe:0',
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-pix_fmt', 'yuv420p',
       '-movflags', '+faststart', outFile,
     ], { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -94,7 +94,7 @@ export async function renderFrames({ story, timeline, outFile, root, limit, from
     let written = 0;
     for (let i = startFrame; i < startFrame + frames; i++) {
       const t = i / timeline.fps;
-      const dataUrl = await page.evaluate((tt) => window.studio.frame(tt), t);
+      const dataUrl = await page.evaluate((tt) => window.studio.frame(tt, 'jpeg'), t);
       const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
       const buf = Buffer.from(b64, 'base64');
       if (!buf.length) throw new Error(`empty frame ${i}`);
