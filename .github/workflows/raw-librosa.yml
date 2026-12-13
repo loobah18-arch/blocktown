@@ -24,10 +24,30 @@ jobs:
           python-version: "3.11"
 
       - name: Install librosa stack
-        run: pip install -q librosa matplotlib soundfile 2>&1 | tail -2; python -c "import librosa; print('librosa', librosa.__version__)"
+        run: pip install -q librosa matplotlib soundfile edge-tts 2>&1 | tail -2; python -c "import librosa; print('librosa', librosa.__version__)"
 
       - name: Run raw analysis demo
         run: python raw/librosa/demo.py
+
+      - name: Generate story voice lines (edge-tts -> wav)
+        run: |
+          mkdir -p raw/librosa/voice
+          i=0
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            edge-tts --voice en-US-GuyNeural --rate +10% --text "$line" --write-media "raw/librosa/voice/line${i}.mp3"
+            ffmpeg -y -v error -i "raw/librosa/voice/line${i}.mp3" -ar 44100 "raw/librosa/voice/line${i}.wav"
+            i=$((i+1))
+          done < raw/librosa/lines.txt
+          ls raw/librosa/voice/
+
+      - name: Render librosa-timed story frames (beat-tracked events, chroma sky)
+        run: python raw/librosa/story.py 2>&1 | tail -4; ls raw/librosa/out/frames | wc -l
+
+      - name: Encode story mp4 (voice over ducked music, loudnorm -14)
+        run: |
+          ffmpeg -y -v error -framerate 12 -i raw/librosa/out/frames/f_%04d.png -i raw/librosa/out/voice_full.wav -i raw/librosa/out/music.wav -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.18[m];[v][m]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]" -map 0:v -map "[a]" -c:v libx264 -pix_fmt yuv420p -crf 19 raw/librosa/out/librosa-story.mp4
+          ls -lh raw/librosa/out/librosa-story.mp4
 
       - uses: actions/upload-artifact@v4
         with:
